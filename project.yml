@@ -13,8 +13,8 @@ targets:
       - Models
       - Views
       - Services
-    resources:
-      - Resources
+      - path: Resources
+        buildPhase: resources
     info:
       path: App/Info.plist
       properties:
