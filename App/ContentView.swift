@@ -42,7 +42,7 @@ struct ContentView: View {
                 }
                 .padding(.horizontal, 18)
                 .frame(height: 64)
-                .liquidGlass(Capsule())
+                .liquidGlass(Capsule(), clear: true)
                 .shadow(color: .black.opacity(0.15), radius: 18, y: 8)
 
                 Button {
@@ -60,7 +60,7 @@ struct ContentView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 12)
         }
-        .background(Color(.systemGroupedBackground))
+        .background(GlassBackdrop())
         .sheet(isPresented: $showingAdd) {
             AddSubscriptionView()
         }
@@ -83,13 +83,13 @@ struct ContentView: View {
         } label: {
             Image(systemName: systemName)
                 .font(.system(size: 21, weight: .semibold))
-                .foregroundStyle(tab == index ? .white : .gray)
+                .foregroundStyle(tab == index ? Color.black : Color.secondary)
                 .frame(width: 48, height: 48)
                 .background {
                     if tab == index {
                         Circle()
-                            .fill(.clear)
-                            .liquidGlass(Circle(), tint: .black)
+                            .fill(Color.white.opacity(0.92))
+                            .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
                             .glassMorphID("tabSelection", in: glassNamespace)
                     }
                 }
