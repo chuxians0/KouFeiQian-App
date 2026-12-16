@@ -51,7 +51,7 @@ struct HomeView: View {
                     HStack(spacing: -14) {
                         ForEach(Array(subscriptions.prefix(4))) { item in
                             ServiceIconView(name: item.name, size: 40)
-                                .overlay(Circle().stroke(Color(red: 0.965, green: 0.965, blue: 0.957), lineWidth: 3))
+                                .overlay(Circle().stroke(Color(.systemGroupedBackground), lineWidth: 3))
                         }
                     }
                     Button {
