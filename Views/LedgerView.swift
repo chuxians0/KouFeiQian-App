@@ -15,6 +15,7 @@ struct LedgerView: View {
     @State private var importMessage: String?
     @State private var showingSyncSettings = false
     @State private var showingBill = false
+    @State private var showingSettings = false
     @AppStorage(SyncService.tokenKey) private var syncToken = ""
 
     private var monthEntries: [LedgerEntry] {
@@ -35,6 +36,10 @@ struct LedgerView: View {
                 HStack {
                     Text("收支记录").font(.largeTitle.bold())
                     Spacer()
+                    Button { showingSettings = true } label: {
+                        Image(systemName: "gearshape").font(.system(size: 24))
+                    }
+                    .sheet(isPresented: $showingSettings) { SettingsView() }
                     Button { showingAdd = true } label: {
                         Image(systemName: "plus.circle.fill").font(.system(size: 30))
                     }
