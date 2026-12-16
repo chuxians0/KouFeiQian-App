@@ -6,6 +6,7 @@ struct MonthlyBillView: View {
     @Query(sort: \LedgerEntry.date) private var entries: [LedgerEntry]
     @Query(sort: \SubscriptionItem.nextChargeDate) private var subscriptions: [SubscriptionItem]
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("ownerName") private var ownerName = "浩平"
 
     private var monthEntries: [LedgerEntry] {
         entries.filter { Calendar.current.isDate($0.date, equalTo: Date(), toGranularity: .month) }
@@ -40,6 +41,7 @@ struct MonthlyBillView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("PayPulse").font(.headline).foregroundStyle(.white.opacity(0.85))
                 Text(Date(), format: .dateTime.year().month(.wide)).font(.largeTitle.bold()).foregroundStyle(.white)
+                Text("\(ownerName) · 本月账单").foregroundStyle(.white.opacity(0.85))
                 Text("本月净额").foregroundStyle(.white.opacity(0.85))
                 Text("¥\(income - expense, specifier: "%.2f")").font(.system(size: 44, weight: .bold)).foregroundStyle(.white)
                 HStack(spacing: 28) {
