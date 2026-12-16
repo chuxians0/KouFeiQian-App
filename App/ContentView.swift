@@ -13,6 +13,7 @@ struct ContentView: View {
     }()
     @State private var showingAdd = false
     @State private var showingStats = false
+    @Namespace private var glassNamespace
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -25,7 +26,10 @@ struct ContentView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .id(tab)
+            .transition(.opacity.combined(with: .scale(scale: 0.985)))
 
+            GlassContainer(spacing: 24) {
             HStack(spacing: 14) {
                 HStack {
                     navButton(index: 0, systemName: "creditcard")
@@ -52,6 +56,7 @@ struct ContentView: View {
                         .shadow(color: .black.opacity(0.3), radius: 16, y: 8)
                 }
             }
+            }
             .padding(.horizontal, 20)
             .padding(.bottom, 12)
         }
@@ -74,13 +79,21 @@ struct ContentView: View {
 
     private func navButton(index: Int, systemName: String) -> some View {
         Button {
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { tab = index }
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.78)) { tab = index }
         } label: {
             Image(systemName: systemName)
                 .font(.system(size: 21, weight: .semibold))
                 .foregroundStyle(tab == index ? .white : .gray)
                 .frame(width: 48, height: 48)
-                .background(tab == index ? Color.black : Color.clear, in: Circle())
+                .background {
+                    if tab == index {
+                        Circle()
+                            .fill(.clear)
+                            .liquidGlass(Circle(), tint: .black)
+                            .glassMorphID("tabSelection", in: glassNamespace)
+                    }
+                }
+                .scaleEffect(tab == index ? 1.08 : 1.0)
         }
     }
 }
