@@ -60,7 +60,7 @@ struct HomeView: View {
                         Label("统计", systemImage: "chart.pie.fill")
                             .font(.subheadline.bold())
                             .padding(.horizontal, 14).padding(.vertical, 8)
-                            .liquidGlass(Capsule())
+                            .liquidGlass(Capsule(), clear: true)
                     }
                 }
             }
@@ -197,11 +197,11 @@ struct SubscriptionCardView: View {
                 Text(Theme.daysText(item.nextChargeDate))
                     .font(.subheadline.bold())
                     .padding(.horizontal, 12).padding(.vertical, 6)
-                    .liquidGlass(Capsule())
+                    .liquidGlass(Capsule(), clear: true)
                 Text(counter)
                     .font(.subheadline.bold())
                     .padding(.horizontal, 12).padding(.vertical, 6)
-                    .liquidGlass(Capsule())
+                    .liquidGlass(Capsule(), clear: true)
                 }
             }
             if isFront {
