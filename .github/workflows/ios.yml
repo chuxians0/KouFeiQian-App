@@ -1,0 +1,80 @@
+name: iOS Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          ls /Applications | grep Xcode || true
+          sudo xcode-select -s /Applications/Xcode_16.4.app || sudo xcode-select -s /Applications/Xcode.app
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build for simulator (no signing)
+        run: |
+          xcodebuild build \
+            -project KouFeiQian.xcodeproj \
+            -scheme KouFeiQian \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Simulator screenshot preview
+        run: |
+          APP_PATH=$(find build/Build/Products -name "KouFeiQian.app" | head -1)
+          echo "App: $APP_PATH"
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(dev['udid'] for devs in d.values() for dev in devs if 'iPhone' in dev['name']))")
+          echo "Simulator: $UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP_PATH"
+          mkdir -p preview
+          shot() {
+            xcrun simctl launch "$UDID" com.haoping.koufeiqian -seedSampleData $2
+            sleep 3
+            xcrun simctl io "$UDID" screenshot preview/$1.png
+            xcrun simctl terminate "$UDID" com.haoping.koufeiqian || true
+          }
+          shot home "-tab 0"
+          shot calendar "-tab 1"
+          shot ledger "-tab 2"
+          shot wallet "-tab 3"
+          shot add "-tab 0 -sheet add"
+          shot stats "-tab 0 -sheet stats"
+
+      - name: Build unsigned IPA for free sideloading
+        run: |
+          xcodebuild build \
+            -project KouFeiQian.xcodeproj \
+            -scheme KouFeiQian \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build-device \
+            CODE_SIGNING_ALLOWED=NO
+          APP_PATH=$(find build-device/Build/Products -name "KouFeiQian.app" | head -1)
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qr KouFeiQian-unsigned.ipa Payload
+          ls -lh KouFeiQian-unsigned.ipa
+
+      - name: Upload preview screenshots and IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator-preview
+          path: |
+            preview/*.png
+            KouFeiQian-unsigned.ipa
