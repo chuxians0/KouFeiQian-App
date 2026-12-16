@@ -51,6 +51,8 @@ struct MonthlyBillView: View {
             .background(LinearGradient(colors: [.blue, .purple], startPoint: .topLeading, endPoint: .bottomTrailing),
                         in: RoundedRectangle(cornerRadius: 28))
 
+            categoryBars
+            channelAndFixed
             section("收入明细", monthEntries.filter { $0.kind == "income" }, .green, "+")
             section("支出明细", monthEntries.filter { $0.kind == "expense" }, .orange, "-")
 
@@ -74,6 +76,55 @@ struct MonthlyBillView: View {
         }
         .padding(20)
         .background(Color(.systemGroupedBackground))
+    }
+
+    private var categoryBars: some View {
+        let cats = ["进货", "房租", "水费", "电费", "燃气费", "宽带费", "餐饮", "其他"]
+        let maxV = max(1, cats.map { c in monthEntries.filter { $0.kind == "expense" && $0.category == c }.reduce(0) { $0 + $1.amount } }.max() ?? 1)
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("支出分类").font(.title3.bold())
+            ForEach(cats, id: \.self) { c in
+                let v = monthEntries.filter { $0.kind == "expense" && $0.category == c }.reduce(0) { $0 + $1.amount }
+                HStack {
+                    Text(c).frame(width: 64, alignment: .leading)
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color.gray.opacity(0.15))
+                            Capsule().fill(Color.red.opacity(0.8)).frame(width: geo.size.width * v / maxV)
+                        }
+                    }.frame(height: 12)
+                    Text("¥\(v, specifier: "%.0f")").bold().frame(width: 64, alignment: .trailing)
+                }.font(.subheadline)
+            }
+        }
+        .padding(16)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+    }
+
+    private var channelAndFixed: some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("渠道分布").font(.headline)
+                ForEach(["现金", "微信", "支付宝", "银行卡"], id: \.self) { ch in
+                    let net = monthEntries.filter { $0.channel == ch }.reduce(0) { $0 + ($1.kind == "income" ? $1.amount : -$1.amount) }
+                    HStack { Text(ch); Spacer(); Text(net >= 0 ? "+¥\(net, specifier: "%.0f")" : "-¥\(-net, specifier: "%.0f")").bold() }
+                        .font(.subheadline)
+                }
+            }
+            .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+            VStack(alignment: .leading, spacing: 10) {
+                Text("固定消费").font(.headline)
+                ForEach(subscriptions.filter { ["住房", "生活"].contains($0.category) }) { item in
+                    HStack { Text(item.name); Spacer(); Text("¥\(item.amount, specifier: "%.0f")").bold() }.font(.subheadline)
+                }
+                if subscriptions.filter({ ["住房", "生活"].contains($0.category) }).isEmpty {
+                    Text("添加房租/水电等订阅后显示").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+        }
     }
 
     private func section(_ title: String, _ rows: [LedgerEntry], _ color: Color, _ sign: String) -> some View {
