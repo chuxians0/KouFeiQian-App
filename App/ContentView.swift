@@ -13,6 +13,7 @@ struct ContentView: View {
     }()
     @State private var showingAdd = false
     @State private var showingStats = false
+    @AppStorage("appearance") private var appearance = "system"
     @Namespace private var glassNamespace
     @State private var dragCenter: CGFloat? = nil
     private let tabIcons = ["creditcard", "calendar", "arrow.left.arrow.right", "person"]
@@ -92,6 +93,7 @@ struct ContentView: View {
             .padding(.bottom, 12)
         }
         .background(GlassBackdrop())
+        .preferredColorScheme(appearance == "light" ? .light : appearance == "dark" ? .dark : nil)
         .sheet(isPresented: $showingAdd) {
             AddSubscriptionView()
         }
