@@ -14,6 +14,7 @@ struct LedgerView: View {
     @State private var photoItem: PhotosPickerItem?
     @State private var importMessage: String?
     @State private var showingSyncSettings = false
+    @State private var showingBill = false
     @AppStorage(SyncService.tokenKey) private var syncToken = ""
 
     private var monthEntries: [LedgerEntry] {
@@ -120,6 +121,17 @@ struct LedgerView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color.green.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
                 }
+
+                Button {
+                    showingBill = true
+                } label: {
+                    Label("本月账单 · 导出 PDF / 图片", systemImage: "doc.richtext")
+                        .font(.subheadline.bold())
+                        .frame(maxWidth: .infinity).padding(.vertical, 14)
+                        .background(Color.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
+                        .foregroundStyle(.blue)
+                }
+                .sheet(isPresented: $showingBill) { MonthlyBillView() }
 
                 Text("最近记录").font(.title3.bold())
                 if entries.isEmpty {
@@ -278,7 +290,7 @@ struct AddLedgerEntryView: View {
                     }
                     TextField("金额", text: $amountText).keyboardType(.decimalPad)
                     Picker("分类", selection: $category) {
-                        ForEach(["经营收款", "个人收款", "进货", "餐饮", "水电", "房租", "其他"], id: \.self) { Text($0).tag($0) }
+                        ForEach(["经营收款", "个人收款", "进货", "餐饮", "房租", "水费", "电费", "燃气费", "宽带费", "话费", "物业费", "交通", "购物", "医疗", "其他"], id: \.self) { Text($0).tag($0) }
                     }
                     TextField("备注", text: $note)
                 }
