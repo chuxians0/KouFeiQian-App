@@ -18,7 +18,7 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: 扣费前
+        CFBundleDisplayName: PayPulse
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
