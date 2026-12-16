@@ -151,7 +151,7 @@ struct HomeView: View {
                     }
                 }
                 .padding(14)
-                .liquidGlass(RoundedRectangle(cornerRadius: 22))
+                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
                 .onTapGesture { selectedItem = item }
             }
         }
