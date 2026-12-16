@@ -42,7 +42,7 @@ struct ContentView: View {
                 }
                 .padding(.horizontal, 18)
                 .frame(height: 64)
-                .liquidGlass(Capsule(), clear: true)
+                .liquidGlass(Capsule())
                 .shadow(color: .black.opacity(0.15), radius: 18, y: 8)
 
                 Button {
@@ -88,8 +88,8 @@ struct ContentView: View {
                 .background {
                     if tab == index {
                         Circle()
-                            .fill(Color.white.opacity(0.92))
-                            .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
+                            .fill(.clear)
+                            .liquidGlass(Circle(), tint: .white)
                             .glassMorphID("tabSelection", in: glassNamespace)
                     }
                 }
