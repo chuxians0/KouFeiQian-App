@@ -35,6 +35,8 @@ jobs:
             CODE_SIGNING_ALLOWED=NO
 
       - name: Simulator screenshot preview
+        timeout-minutes: 8
+        continue-on-error: true
         run: |
           APP_PATH=$(find build/Build/Products -name "KouFeiQian.app" | head -1)
           echo "App: $APP_PATH"
