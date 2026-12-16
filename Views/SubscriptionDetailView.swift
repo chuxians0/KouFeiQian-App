@@ -51,7 +51,7 @@ struct SubscriptionDetailView: View {
                     }
                 }
                 .padding(.horizontal, 18)
-                .background(.white, in: RoundedRectangle(cornerRadius: 22))
+                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
 
                 Button {
                     item.isPaused.toggle()
@@ -74,7 +74,7 @@ struct SubscriptionDetailView: View {
             }
             .padding(20)
         }
-        .background(Color(red: 0.965, green: 0.965, blue: 0.957))
+        .background(Color(.systemGroupedBackground))
         .confirmationDialog("删除这个订阅？", isPresented: $showingDeleteConfirm) {
             Button("删除", role: .destructive) {
                 context.delete(item)
