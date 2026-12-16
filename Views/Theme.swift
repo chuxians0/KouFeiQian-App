@@ -161,3 +161,23 @@ extension View {
         }
     }
 }
+
+
+/// 彩色光晕背景：玻璃压在纯灰上看不见折射，必须有颜色在玻璃后面（Apple 演示同理）。
+struct GlassBackdrop: View {
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        ZStack {
+            Color(.systemGroupedBackground)
+            RadialGradient(colors: [Color.blue.opacity(scheme == .dark ? 0.35 : 0.28), .clear],
+                           center: .topLeading, startRadius: 0, endRadius: 420)
+            RadialGradient(colors: [Color.purple.opacity(scheme == .dark ? 0.32 : 0.24), .clear],
+                           center: .topTrailing, startRadius: 0, endRadius: 380)
+            RadialGradient(colors: [Color.orange.opacity(scheme == .dark ? 0.26 : 0.20), .clear],
+                           center: .bottomTrailing, startRadius: 0, endRadius: 460)
+            RadialGradient(colors: [Color.teal.opacity(scheme == .dark ? 0.24 : 0.18), .clear],
+                           center: .bottomLeading, startRadius: 0, endRadius: 400)
+        }
+        .ignoresSafeArea()
+    }
+}
