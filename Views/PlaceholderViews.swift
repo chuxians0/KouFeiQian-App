@@ -24,6 +24,9 @@ struct AddSubscriptionView: View {
         ("京东PLUS", "年卡", "购物"), ("美团神会员", "月卡", "生活"),
         ("哔哩哔哩", "大会员", "视频"), ("腾讯视频", "VIP", "视频"),
         ("爱奇艺", "黄金VIP", "视频"), ("ChatGPT", "Plus", "AI工具"),
+        ("房租", "每月", "住房"), ("水费", "每月", "住房"), ("电费", "每月", "住房"),
+        ("燃气费", "每月", "住房"), ("宽带费", "每月", "住房"), ("话费", "每月", "生活"),
+        ("物业费", "每月", "住房"),
     ]
 
     private var paymentOptions: [String] {
@@ -65,7 +68,7 @@ struct AddSubscriptionView: View {
                         Text("每周").tag("weekly")
                     }
                     Picker("分类", selection: $category) {
-                        ForEach(["音乐", "视频", "购物", "生活", "云服务", "AI工具", "其他"], id: \.self) {
+                        ForEach(["音乐", "视频", "购物", "生活", "住房", "云服务", "AI工具", "其他"], id: \.self) {
                             Text($0).tag($0)
                         }
                     }
