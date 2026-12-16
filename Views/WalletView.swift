@@ -56,12 +56,20 @@ struct AddBankCardView: View {
     @State private var cardNumber = ""
     @State private var holderName = ""
     @State private var repaymentDay = 8
+    @State private var showingScanner = false
 
     private var digits: String { cardNumber.filter(\.isNumber) }
 
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Button {
+                        showingScanner = true
+                    } label: {
+                        Label("扫描银行卡自动填充", systemImage: "camera.viewfinder")
+                    }
+                }
                 Section("银行卡") {
                     TextField("银行，如：招商银行", text: $bankName)
                     Picker("类型", selection: $kind) {
@@ -81,6 +89,13 @@ struct AddBankCardView: View {
                 }
             }
             .navigationTitle("添加银行卡")
+            .sheet(isPresented: $showingScanner) {
+                CardScannerView { number, bank in
+                    cardNumber = number
+                    if !bank.isEmpty { bankName = bank }
+                }
+                .ignoresSafeArea()
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("取消") { dismiss() }
