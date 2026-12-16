@@ -4,6 +4,7 @@ import SwiftData
 /// 扣费日历：无网格线月历，扣款日彩色圆环 + 金额，底部抽屉卡（参考图 v1/v3）。
 struct CalendarView: View {
     @Query(sort: \SubscriptionItem.nextChargeDate) private var subscriptions: [SubscriptionItem]
+    @Query(sort: \LedgerEntry.date, order: .reverse) private var entries: [LedgerEntry]
     @State private var selectedDay: Int = Calendar.current.component(.day, from: Date())
 
     private var calendar: Calendar {
@@ -42,6 +43,20 @@ struct CalendarView: View {
         }
     }
 
+    private func ledger(onDay day: Int) -> [LedgerEntry] {
+        let now = calendar.dateComponents([.year, .month], from: Date())
+        return entries.filter {
+            let c = calendar.dateComponents([.year, .month, .day], from: $0.date)
+            return c.year == now.year && c.month == now.month && c.day == day
+        }
+    }
+    private var monthIncome: Double {
+        entries.filter { calendar.isDate($0.date, equalTo: Date(), toGranularity: .month) && $0.kind == "income" }.reduce(0) { $0 + $1.amount }
+    }
+    private var monthExpense: Double {
+        entries.filter { calendar.isDate($0.date, equalTo: Date(), toGranularity: .month) && $0.kind == "expense" }.reduce(0) { $0 + $1.amount }
+    }
+
     private var monthTotal: Double {
         monthSubscriptions.reduce(0) { $0 + $1.amount }
     }
@@ -52,7 +67,7 @@ struct CalendarView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(Date(), format: .dateTime.year().month(.wide))
                         .font(.largeTitle.bold())
-                    Text("本月预计扣款 ¥\(monthTotal, specifier: "%.2f") · \(monthSubscriptions.count) 笔")
+                    Text("预计扣款 ¥\(monthTotal, specifier: "%.2f") · 收入 +¥\(monthIncome, specifier: "%.0f") · 支出 -¥\(monthExpense, specifier: "%.0f")")
                         .foregroundStyle(.secondary)
                 }
 
@@ -101,9 +116,11 @@ struct CalendarView: View {
                         Circle().stroke(items.isEmpty ? Color.clear : Color.red, lineWidth: 2)
                             .padding(1)
                     )
-                Text(items.isEmpty ? " " : "¥\(total, specifier: "%.0f")")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                let dayEntries = ledger(onDay: day)
+                let net = dayEntries.reduce(0) { $0 + ($1.kind == "income" ? $1.amount : -$1.amount) }
+                Text(!items.isEmpty ? "¥\(total, specifier: "%.0f")" : dayEntries.isEmpty ? " " : (net >= 0 ? "+¥\(net, specifier: "%.0f")" : "-¥\(-net, specifier: "%.0f")"))
+                    .font(.caption2.bold())
+                    .foregroundStyle(!items.isEmpty ? Color.red : net >= 0 ? Color.green : Color.orange)
             }
             .frame(height: 58)
             .opacity(isToday || !items.isEmpty ? 1 : 0.75)
@@ -114,10 +131,23 @@ struct CalendarView: View {
     private var selectedCard: some View {
         let items = charges(onDay: selectedDay)
         return VStack(alignment: .leading, spacing: 12) {
-            Text("\(selectedDay) 日扣款")
+            Text("\(selectedDay) 日明细")
                 .font(.title3.bold())
+            ForEach(ledger(onDay: selectedDay)) { entry in
+                HStack {
+                    Circle().fill(entry.kind == "income" ? Color.green : Color.orange).frame(width: 40, height: 40)
+                        .overlay { Text(String((entry.note.isEmpty ? entry.category : entry.note).prefix(1))).font(.subheadline.bold()).foregroundStyle(.white) }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(entry.note.isEmpty ? entry.category : entry.note).font(.headline)
+                        Text("\(entry.channel) · \(entry.category)").font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Text(entry.kind == "income" ? "+¥\(entry.amount, specifier: "%.2f")" : "-¥\(entry.amount, specifier: "%.2f")")
+                        .font(.headline).foregroundStyle(entry.kind == "income" ? Color.green : Color.orange)
+                }
+            }
             if items.isEmpty {
-                Text("这一天没有扣款").foregroundStyle(.secondary)
+                Text(ledger(onDay: selectedDay).isEmpty ? "这一天没有记录" : "这一天没有订阅扣款").foregroundStyle(.secondary)
             } else {
                 ForEach(items) { item in
                     HStack {
