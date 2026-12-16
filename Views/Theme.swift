@@ -136,3 +136,28 @@ extension View {
         modifier(LiquidGlass(shape: shape, tint: tint))
     }
 }
+
+/// 玻璃容器：iOS 26+ 用 GlassEffectContainer 让玻璃形体融合变形，旧系统直通。
+struct GlassContainer<Content: View>: View {
+    var spacing: CGFloat = 24
+    @ViewBuilder var content: Content
+    var body: some View {
+        if #available(iOS 26.0, *) {
+            GlassEffectContainer(spacing: spacing) { content }
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    /// 给玻璃形体打身份标记，状态切换时在容器内融合变形（Apple 官方 morph 做法）。
+    @ViewBuilder
+    func glassMorphID(_ id: String, in namespace: Namespace.ID) -> some View {
+        if #available(iOS 26.0, *) {
+            self.glassEffectID(id, in: namespace)
+        } else {
+            self
+        }
+    }
+}
