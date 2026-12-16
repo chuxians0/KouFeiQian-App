@@ -118,9 +118,12 @@ struct ServiceIconView: View {
 struct LiquidGlass<S: Shape>: ViewModifier {
     let shape: S
     var tint: Color? = nil
+    var clear: Bool = false
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
-            if let tint {
+            if clear {
+                content.glassEffect(.clear.interactive(), in: shape)
+            } else if let tint {
                 content.glassEffect(.regular.tint(tint).interactive(), in: shape)
             } else {
                 content.glassEffect(.regular.interactive(), in: shape)
@@ -132,8 +135,8 @@ struct LiquidGlass<S: Shape>: ViewModifier {
 }
 
 extension View {
-    func liquidGlass<S: Shape>(_ shape: S, tint: Color? = nil) -> some View {
-        modifier(LiquidGlass(shape: shape, tint: tint))
+    func liquidGlass<S: Shape>(_ shape: S, tint: Color? = nil, clear: Bool = false) -> some View {
+        modifier(LiquidGlass(shape: shape, tint: tint, clear: clear))
     }
 }
 
