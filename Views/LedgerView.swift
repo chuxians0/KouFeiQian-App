@@ -76,13 +76,13 @@ struct LedgerView: View {
                         Label("导入账单文件", systemImage: "doc.badge.plus")
                             .font(.subheadline.bold())
                             .frame(maxWidth: .infinity).padding(.vertical, 12)
-                            .background(.white, in: RoundedRectangle(cornerRadius: 14))
+                            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
                     }
                     PhotosPicker(selection: $photoItem, matching: .images) {
                         Label("截图识别入账", systemImage: "text.viewfinder")
                             .font(.subheadline.bold())
                             .frame(maxWidth: .infinity).padding(.vertical, 12)
-                            .background(.white, in: RoundedRectangle(cornerRadius: 14))
+                            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
                     }
                 }
                 HStack(spacing: 10) {
@@ -145,7 +145,7 @@ struct LedgerView: View {
                             .foregroundStyle(entry.kind == "income" ? .green : .primary)
                     }
                     .padding(14)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 20))
+                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
                 }
             }
             .padding(.horizontal, 20)
@@ -184,7 +184,7 @@ struct LedgerView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white, in: RoundedRectangle(cornerRadius: 18))
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
     }
 
     /// 导入微信/支付宝导出的账单文件（CSV/TXT），逐行提取金额自动入账。
