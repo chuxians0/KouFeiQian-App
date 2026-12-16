@@ -14,6 +14,8 @@ struct ContentView: View {
     @State private var showingAdd = false
     @State private var showingStats = false
     @Namespace private var glassNamespace
+    @State private var dragCenter: CGFloat? = nil
+    private let tabIcons = ["creditcard", "calendar", "arrow.left.arrow.right", "person"]
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -31,16 +33,45 @@ struct ContentView: View {
 
             GlassContainer(spacing: 24) {
             HStack(spacing: 14) {
-                HStack {
-                    navButton(index: 0, systemName: "creditcard")
-                    Spacer()
-                    navButton(index: 1, systemName: "calendar")
-                    Spacer()
-                    navButton(index: 2, systemName: "arrow.left.arrow.right")
-                    Spacer()
-                    navButton(index: 3, systemName: "person")
+                GeometryReader { geo in
+                    let slot = geo.size.width / 4
+                    let center = dragCenter ?? (slot * (CGFloat(tab) + 0.5))
+                    let stretch = dragCenter == nil ? 1.0 : 1.35
+                    ZStack {
+                        Capsule()
+                            .fill(.clear)
+                            .liquidGlass(Capsule(), tint: .white)
+                            .glassMorphID("tabSelection", in: glassNamespace)
+                            .frame(width: 56, height: 48)
+                            .scaleEffect(x: stretch, y: dragCenter == nil ? 1.0 : 0.92)
+                            .position(x: center, y: 32)
+                        HStack(spacing: 0) {
+                            ForEach(0..<4, id: \.self) { i in
+                                Image(systemName: tabIcons[i])
+                                    .font(.system(size: 21, weight: .semibold))
+                                    .foregroundStyle(tab == i ? Color.black : Color.secondary)
+                                    .frame(width: slot, height: 64)
+                                    .scaleEffect(tab == i ? 1.1 : 1.0)
+                            }
+                        }
+                    }
+                    .contentShape(Capsule())
+                    .gesture(
+                        DragGesture(minimumDistance: 0)
+                            .onChanged { v in
+                                dragCenter = min(max(v.location.x, slot / 2), geo.size.width - slot / 2)
+                                let i = min(3, max(0, Int(v.location.x / slot)))
+                                if i != tab { tab = i }
+                            }
+                            .onEnded { v in
+                                let i = min(3, max(0, Int(v.location.x / slot)))
+                                withAnimation(.spring(response: 0.42, dampingFraction: 0.72)) {
+                                    tab = i
+                                    dragCenter = nil
+                                }
+                            }
+                    )
                 }
-                .padding(.horizontal, 18)
                 .frame(height: 64)
                 .liquidGlass(Capsule())
                 .shadow(color: .black.opacity(0.15), radius: 18, y: 8)
@@ -77,23 +108,4 @@ struct ContentView: View {
         .task { SampleData.seedIfNeeded(context: context) }
     }
 
-    private func navButton(index: Int, systemName: String) -> some View {
-        Button {
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.78)) { tab = index }
-        } label: {
-            Image(systemName: systemName)
-                .font(.system(size: 21, weight: .semibold))
-                .foregroundStyle(tab == index ? Color.black : Color.secondary)
-                .frame(width: 48, height: 48)
-                .background {
-                    if tab == index {
-                        Circle()
-                            .fill(.clear)
-                            .liquidGlass(Circle(), tint: .white)
-                            .glassMorphID("tabSelection", in: glassNamespace)
-                    }
-                }
-                .scaleEffect(tab == index ? 1.08 : 1.0)
-        }
-    }
 }
