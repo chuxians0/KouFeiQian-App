@@ -108,7 +108,7 @@ struct HomeView: View {
                     .zIndex(Double(3 - index))
             }
         }
-        .frame(height: 302)
+        .frame(height: 320)
         .contentShape(Rectangle())
         .onTapGesture {
             withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {
