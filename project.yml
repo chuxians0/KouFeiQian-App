@@ -14,7 +14,7 @@ targets:
       - Views
       - Services
     resources:
-      - Assets.xcassets
+      - Resources
     info:
       path: App/Info.plist
       properties:
@@ -24,6 +24,11 @@ targets:
           - UIInterfaceOrientationPortrait
         NSFaceIDUsageDescription: 查看完整银行卡号时需要验证面容 ID
         NSCameraUsageDescription: 扫描银行卡自动填充卡号
+        CFBundleIcons:
+          CFBundlePrimaryIcon:
+            CFBundleIconFiles:
+              - AppIcon60x60
+            CFBundleIconName: AppIcon
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.haoping.koufeiqian
