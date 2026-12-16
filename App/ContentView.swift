@@ -55,7 +55,7 @@ struct ContentView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 12)
         }
-        .background(Color(red: 0.965, green: 0.965, blue: 0.957))
+        .background(Color(.systemGroupedBackground))
         .sheet(isPresented: $showingAdd) {
             AddSubscriptionView()
         }
