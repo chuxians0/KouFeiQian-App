@@ -1,0 +1,31 @@
+name: KouFeiQian
+options:
+  bundleIdPrefix: com.haoping
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+targets:
+  KouFeiQian:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Models
+      - Views
+      - Services
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: 扣费前
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        NSFaceIDUsageDescription: 查看完整银行卡号时需要验证面容 ID
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.haoping.koufeiqian
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_STYLE: Automatic
