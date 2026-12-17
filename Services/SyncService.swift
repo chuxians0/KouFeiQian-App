@@ -45,7 +45,9 @@ enum SyncService {
             let payload = try JSONDecoder().decode(Payload.self, from: jsonData)
 
             let existing = (try? context.fetch(FetchDescriptor<LedgerEntry>())) ?? []
-            let knownIDs = Set(existing.map(\.syncID))
+            var knownIDs = Set(existing.map(\.syncID))
+            // 已删除的同步记录编号：删了就不再拉回来
+            knownIDs.formUnion(UserDefaults.standard.stringArray(forKey: "deletedSyncIDs") ?? [])
             let formatter = ISO8601DateFormatter()
             var added = 0
             for e in payload.entries where !knownIDs.contains(e.id) {
@@ -63,4 +65,13 @@ enum SyncService {
             return "同步失败：网络或文件问题，稍后再试"
         }
     }
+}
+
+
+/// 记住已删除的同步记录，防止同步复活。
+func rememberDeletedSyncID(_ id: String) {
+    guard !id.isEmpty else { return }
+    var ids = UserDefaults.standard.stringArray(forKey: "deletedSyncIDs") ?? []
+    if !ids.contains(id) { ids.append(id) }
+    UserDefaults.standard.set(ids, forKey: "deletedSyncIDs")
 }
