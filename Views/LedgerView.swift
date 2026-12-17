@@ -144,13 +144,7 @@ struct LedgerView: View {
                 }
                 ForEach(entries) { entry in
                     HStack(spacing: 14) {
-                        Circle()
-                            .fill(entry.channel == "微信" ? Color.green : entry.channel == "支付宝" ? Color.blue : Color.indigo)
-                            .frame(width: 44, height: 44)
-                            .overlay {
-                                Text(String(entry.channel.prefix(1)))
-                                    .font(.headline).foregroundStyle(.white)
-                            }
+                        ServiceIconView(name: entry.channel, size: 44)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(entry.note.isEmpty ? entry.category : entry.note).font(.headline)
                             Text("\(entry.channel) · \(entry.category) · \(entry.date.formatted(.dateTime.month().day().locale(Locale(identifier: "zh_CN"))))")
