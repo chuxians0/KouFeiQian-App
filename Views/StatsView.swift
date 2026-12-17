@@ -5,6 +5,7 @@ import Charts
 /// 年度统计与订阅体检。
 struct StatsView: View {
     @Query(sort: \SubscriptionItem.nextChargeDate) private var subscriptions: [SubscriptionItem]
+    @Query(sort: \LedgerEntry.date) private var entries: [LedgerEntry]
     @Environment(\.dismiss) private var dismiss
 
     private var monthlyTotal: Double { subscriptions.reduce(0) { $0 + $1.amount } }
@@ -57,6 +58,8 @@ struct StatsView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color.black, in: RoundedRectangle(cornerRadius: 26))
 
+                    SavingsPlanView()
+
                     Text("分类占比").font(.title3.bold())
                     if byCategory.isEmpty {
                         Text("还没有订阅").foregroundStyle(.secondary)
@@ -75,6 +78,23 @@ struct StatsView: View {
                             .padding(.vertical, 4)
                         }
                     }
+
+                    Text("年度报告").font(.title3.bold())
+                    VStack(alignment: .leading, spacing: 8) {
+                        let yearEntries = entries.filter {
+                            Calendar.current.component(.year, from: $0.date) == Calendar.current.component(.year, from: Date())
+                        }
+                        let inc = yearEntries.filter { $0.kind == "income" }.reduce(0) { $0 + $1.amount }
+                        let exp = yearEntries.filter { $0.kind == "expense" }.reduce(0) { $0 + $1.amount }
+                        Text("今年收入 +¥\(inc, specifier: "%.0f") · 支出 -¥\(exp, specifier: "%.0f") · 净额 ¥\(inc - exp, specifier: "%.0f")")
+                        Text("订阅每年预计 ¥\(yearlyTotal, specifier: "%.0f")，共 \(subscriptions.count) 个")
+                            .foregroundStyle(.secondary)
+                        ShareLink(item: "PayPulse 年度报告：收入 ¥\(Int(inc))，支出 ¥\(Int(exp))，净额 ¥\(Int(inc - exp))，订阅每年 ¥\(Int(yearlyTotal))") {
+                            Label("分享年度报告", systemImage: "square.and.arrow.up")
+                        }
+                    }
+                    .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
 
                     Text("订阅体检").font(.title3.bold())
                     ForEach(checkupTips, id: \.self) { tip in
