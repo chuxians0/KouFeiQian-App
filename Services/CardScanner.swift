@@ -35,13 +35,23 @@ struct CardScannerView: UIViewControllerRepresentable {
             let request = VNRecognizeTextRequest { [parent] req, _ in
                 let texts = (req.results as? [VNRecognizedTextObservation])?
                     .compactMap { $0.topCandidates(1).first?.string } ?? []
-                let joined = texts.joined(separator: " ")
-                let digits = joined.filter { $0.isNumber || $0 == " " }
-                let groups = digits.split(separator: " ").map(String.init)
-                var number = groups.filter { $0.count >= 4 }.joined()
-                if number.count > 19 { number = String(number.prefix(19)) }
-                if number.count >= 15 {
-                    DispatchQueue.main.async { parent.onResult(number, Self.bankName(for: number)) }
+                // 逐行找卡号：只取同一行内 >=4 位的数字组拼接，
+                // 避免把电话银行等其他行的数字拼进卡号。
+                var candidates: [String] = []
+                for line in texts {
+                    if line.contains("电话") || line.contains("955") || line.contains("www") { continue }
+                    let digits = line.filter { $0.isNumber || $0 == " " }
+                    let groups = digits.split(separator: " ").map(String.init).filter { $0.count >= 4 }
+                    let joined = groups.joined()
+                    if (15...19).contains(joined.count) { candidates.append(joined) }
+                }
+                // 优先 Luhn 校验通过且最长的
+                let number = candidates.filter { Self.luhnValid($0) }.max(by: { $0.count < $1.count })
+                    ?? candidates.max(by: { $0.count < $1.count })
+                if let number {
+                    var bank = Self.bankName(for: number)
+                    if bank.isEmpty { bank = Self.bankNameFromText(texts.joined(separator: " ")) }
+                    DispatchQueue.main.async { parent.onResult(number, bank) }
                 }
             }
             request.recognitionLevel = .accurate
@@ -49,10 +59,30 @@ struct CardScannerView: UIViewControllerRepresentable {
             try? VNImageRequestHandler(cgImage: cg).perform([request])
         }
 
+        static func luhnValid(_ number: String) -> Bool {
+            var sum = 0
+            for (i, ch) in number.reversed().enumerated() {
+                guard var d = ch.wholeNumberValue else { return false }
+                if i % 2 == 1 { d *= 2; if d > 9 { d -= 9 } }
+                sum += d
+            }
+            return sum % 10 == 0
+        }
+
+        static func bankNameFromText(_ text: String) -> String {
+            for name in ["工商银行", "农业银行", "建设银行", "中国银行", "交通银行", "招商银行",
+                         "兴业银行", "中信银行", "民生银行", "光大银行", "平安银行", "广发银行",
+                         "华夏银行", "邮储银行", "浦发银行"] where text.contains(name) {
+                return name
+            }
+            if text.contains("icbc") { return "工商银行" }
+            return ""
+        }
+
         static func bankName(for number: String) -> String {
             let bin6 = String(number.prefix(6))
             let map: [String: String] = [
-                "622202": "工商银行", "622203": "工商银行", "621226": "工商银行",
+                "621225": "工商银行", "622202": "工商银行", "622203": "工商银行", "621226": "工商银行",
                 "622848": "农业银行", "622849": "农业银行", "621282": "农业银行",
                 "621700": "建设银行", "622700": "建设银行", "621081": "建设银行",
                 "621660": "中国银行", "621661": "中国银行", "622752": "中国银行",
