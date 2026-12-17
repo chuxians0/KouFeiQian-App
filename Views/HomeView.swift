@@ -83,6 +83,10 @@ struct HomeView: View {
             d?.set("攒钱 ¥\(Int(saved))/¥\(Int(target))", forKey: "widgetSavings")
         }
         WidgetCenter.shared.reloadAllTimelines()
+        let title = d?.string(forKey: "widgetTitle") ?? "PayPulse"
+        let detail = d?.string(forKey: "widgetDetail") ?? ""
+        let savings = d?.string(forKey: "widgetSavings") ?? ""
+        Task { await SyncService.pushWidget(title: title, detail: detail, savings: savings) }
     }
 
     private var header: some View {
