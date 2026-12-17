@@ -43,6 +43,23 @@ struct HomeView: View {
         } message: { Text("删除后不可恢复") }
     }
 
+    private func markPaid(_ item: SubscriptionItem) {
+        // 记一笔支出并把下次扣款推进一个周期
+        let channel = item.paymentLabel.contains("微信") ? "微信"
+            : item.paymentLabel.contains("支付宝") ? "支付宝" : "银行卡"
+        context.insert(LedgerEntry(amount: item.amount, kind: "expense", channel: channel,
+                                   category: item.category.isEmpty ? "其他" : item.category,
+                                   note: item.name, date: Date(), source: "paid"))
+        let cal = Calendar.current
+        switch item.cycle {
+        case "yearly": item.nextChargeDate = cal.date(byAdding: .year, value: 1, to: item.nextChargeDate) ?? item.nextChargeDate
+        case "weekly": item.nextChargeDate = cal.date(byAdding: .day, value: 7, to: item.nextChargeDate) ?? item.nextChargeDate
+        default: item.nextChargeDate = cal.date(byAdding: .month, value: 1, to: item.nextChargeDate) ?? item.nextChargeDate
+        }
+        try? context.save()
+        updateWidget()
+    }
+
     private func updateWidget() {
         let d = UserDefaults(suiteName: "group.com.haoping.koufeiqian")
         if let next = subscriptions.filter({ !$0.isPaused }).first {
@@ -128,7 +145,7 @@ struct HomeView: View {
 
     private var cardStack: some View {
         ZStack(alignment: .top) {
-            ForEach(Array(rotated.prefix(3).enumerated().reversed()), id: \.offset) { index, item in
+            ForEach(Array(rotated.prefix(3).enumerated().reversed()), id: \.element.id) { index, item in
                 SubscriptionCardView(item: item, isFront: index == 0,
                                      counter: "\(frontIndex % max(subscriptions.count, 1) + 1)/\(subscriptions.count)")
                     .scaleEffect(1 - CGFloat(index) * 0.04)
@@ -138,6 +155,7 @@ struct HomeView: View {
                     .opacity(index == 0 ? 1 : 0.96)
                     .shadow(color: .black.opacity(index == 0 ? 0.18 : 0.10), radius: 16, y: 8)
                     .zIndex(Double(3 - index))
+                    .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .move(edge: .leading).combined(with: .opacity)))
             }
         }
         .frame(height: 320)
@@ -168,7 +186,7 @@ struct HomeView: View {
                 Text("全部 \(subscriptions.count) ›").foregroundStyle(.secondary)
             }
             ForEach(subscriptions) { item in
-              SwipeRow(onEdit: { editingItem = item }, onDelete: { deletingItem = item }) {
+              SwipeRow(onEdit: { editingItem = item }, onDelete: { deletingItem = item }, onPaid: { markPaid(item) }) {
                 HStack(spacing: 14) {
                     ServiceIconView(name: item.name, size: 46)
                     VStack(alignment: .leading, spacing: 2) {
