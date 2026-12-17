@@ -65,6 +65,7 @@ jobs:
             -project KouFeiQian.xcodeproj \
             -scheme KouFeiQian \
             -destination 'generic/platform=iOS' \
+            -configuration Release \
             -derivedDataPath build-device \
             CODE_SIGNING_ALLOWED=NO
           APP_PATH=$(find build-device/Build/Products -name "KouFeiQian.app" | head -1)
