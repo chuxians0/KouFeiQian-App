@@ -22,7 +22,9 @@ struct Provider: TimelineProvider {
     private func load() -> Entry {
         let bid = (Bundle.main.bundleIdentifier ?? "com.haoping.koufeiqian.widget")
             .replacingOccurrences(of: ".widget", with: "")
-        let d = UserDefaults(suiteName: "group.\(bid)")
+        let d = UserDefaults(suiteName: "group.\(bid)")?.string(forKey: "widgetTitle") != nil
+            ? UserDefaults(suiteName: "group.\(bid)")
+            : UserDefaults(suiteName: "group.com.haoping.koufeiqian")
         return Entry(date: Date(),
                      title: d?.string(forKey: "widgetTitle") ?? "PayPulse",
                      detail: d?.string(forKey: "widgetDetail") ?? "还没有订阅",
