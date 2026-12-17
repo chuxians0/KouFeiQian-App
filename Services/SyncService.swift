@@ -86,9 +86,18 @@ enum SyncService {
         put.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         put.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         put.httpBody = try? JSONSerialization.data(withJSONObject: body)
-        if let (_, resp) = try? await URLSession.shared.data(for: put),
-           let http = resp as? HTTPURLResponse, (200...299).contains(http.statusCode) {
-            return true
+        for _ in 0..<2 {
+            if let (_, resp) = try? await URLSession.shared.data(for: put),
+               let http = resp as? HTTPURLResponse, (200...299).contains(http.statusCode) {
+                return true
+            }
+            // sha 冲突时重新取 sha 再推一次
+            if let (data, _) = try? await URLSession.shared.data(for: get),
+               let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let fresh = o["sha"] as? String {
+                body["sha"] = fresh
+                put.httpBody = try? JSONSerialization.data(withJSONObject: body)
+            }
         }
         return false
     }
