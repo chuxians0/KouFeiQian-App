@@ -4,7 +4,7 @@ import AppIntents
 
 struct PayPulseConfigIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "PayPulse 小组件"
-    @Parameter(title: "同步令牌") var token: String?
+    @Parameter(title: "同步令牌", default: "") var token: String
 }
 
 struct Entry: TimelineEntry {
@@ -26,8 +26,8 @@ struct Provider: AppIntentTimelineProvider {
         let next = Calendar.current.date(byAdding: .hour, value: 1, to: Date())!
         return Timeline(entries: [entry], policy: .after(next))
     }
-    private func load(token: String?) async -> Entry {
-        guard let token, !token.isEmpty else {
+    private func load(token: String) async -> Entry {
+        guard !token.isEmpty else {
             return Entry(date: Date(), title: "长按小组件", detail: "编辑小组件，粘贴同步令牌", savings: "")
         }
         var req = URLRequest(url: URL(string:
