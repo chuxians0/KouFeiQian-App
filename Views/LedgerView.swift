@@ -16,6 +16,8 @@ struct LedgerView: View {
     @State private var showingSyncSettings = false
     @State private var showingBill = false
     @State private var showingSettings = false
+    @State private var editingEntry: LedgerEntry?
+    @State private var deletingEntry: LedgerEntry?
     @AppStorage(SyncService.tokenKey) private var syncToken = ""
     @AppStorage("monthlyBudget") private var monthlyBudget = 0.0
 
@@ -153,6 +155,7 @@ struct LedgerView: View {
                     Text("还没有记录，点右上角加号记一笔").foregroundStyle(.secondary)
                 }
                 ForEach(entries) { entry in
+                  SwipeRow(onEdit: { editingEntry = entry }, onDelete: { deletingEntry = entry }) {
                     HStack(spacing: 14) {
                         ServiceIconView(name: entry.channel, size: 44)
                         VStack(alignment: .leading, spacing: 2) {
@@ -167,6 +170,7 @@ struct LedgerView: View {
                     }
                     .padding(14)
                     .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+                  }
                 }
             }
             .padding(.horizontal, 20)
@@ -174,6 +178,15 @@ struct LedgerView: View {
             .padding(.bottom, 110)
         }
         .sheet(isPresented: $showingAdd) { AddLedgerEntryView() }
+        .sheet(item: $editingEntry) { entry in EditLedgerEntryView(entry: entry) }
+        .alert("删除这条记录？", isPresented: Binding(
+            get: { deletingEntry != nil }, set: { if !$0 { deletingEntry = nil } })) {
+            Button("取消", role: .cancel) { deletingEntry = nil }
+            Button("删除", role: .destructive) {
+                if let e = deletingEntry { context.delete(e); try? context.save() }
+                deletingEntry = nil
+            }
+        } message: { Text("删除后不可恢复") }
         .sheet(isPresented: $showingSyncSettings) {
             SyncSettingsView { message in importMessage = message }
         }
@@ -350,6 +363,47 @@ struct SyncSettingsView: View {
             .navigationTitle("Muse 同步设置")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
+            }
+        }
+    }
+}
+
+
+struct EditLedgerEntryView: View {
+    @Bindable var entry: LedgerEntry
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
+    @State private var amountText = ""
+    private let channels = ["微信", "支付宝", "银行卡", "现金"]
+    private let categories = ["经营收款", "个人收款", "进货", "餐饮", "房租", "水费", "电费", "燃气费", "宽带费", "话费", "物业费", "交通", "购物", "医疗", "其他"]
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Picker("类型", selection: $entry.kind) {
+                    Text("收入").tag("income"); Text("支出").tag("expense")
+                }.pickerStyle(.segmented)
+                TextField("金额", text: $amountText).keyboardType(.decimalPad)
+                Picker("渠道", selection: $entry.channel) {
+                    ForEach(channels, id: \.self) { Text($0).tag($0) }
+                }
+                Picker("分类", selection: $entry.category) {
+                    ForEach(categories, id: \.self) { Text($0).tag($0) }
+                }
+                TextField("备注", text: $entry.note)
+                DatePicker("日期", selection: $entry.date, displayedComponents: .date)
+            }
+            .navigationTitle("编辑记录")
+            .onAppear { amountText = String(format: "%.2f", entry.amount) }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存") {
+                        entry.amount = Double(amountText) ?? entry.amount
+                        try? context.save()
+                        dismiss()
+                    }
+                }
             }
         }
     }
