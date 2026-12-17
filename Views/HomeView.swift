@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import WidgetKit
 
 /// 首页：大金额 + 订阅卡片堆叠 + 即将扣款列表（参考图 v3）。
 struct HomeView: View {
@@ -8,6 +9,9 @@ struct HomeView: View {
     @State private var showingStats = false
     @State private var selectedItem: SubscriptionItem?
     @State private var dragOffset: CGFloat = 0
+    @State private var editingItem: SubscriptionItem?
+    @State private var deletingItem: SubscriptionItem?
+    @Environment(\.modelContext) private var context
 
     var body: some View {
         ScrollView {
@@ -24,8 +28,36 @@ struct HomeView: View {
             .padding(.top, 16)
             .padding(.bottom, 110)
         }
+        .onAppear { updateWidget() }
+        .onChange(of: subscriptions.count) { _, _ in updateWidget() }
         .sheet(isPresented: $showingStats) { StatsView() }
         .sheet(item: $selectedItem) { item in SubscriptionDetailView(item: item) }
+        .sheet(item: $editingItem) { item in EditSubscriptionView(item: item) }
+        .alert("删除这个订阅？", isPresented: Binding(
+            get: { deletingItem != nil }, set: { if !$0 { deletingItem = nil } })) {
+            Button("取消", role: .cancel) { deletingItem = nil }
+            Button("删除", role: .destructive) {
+                if let i = deletingItem { context.delete(i); try? context.save() }
+                deletingItem = nil
+            }
+        } message: { Text("删除后不可恢复") }
+    }
+
+    private func updateWidget() {
+        let d = UserDefaults(suiteName: "group.com.haoping.koufeiqian")
+        if let next = subscriptions.filter({ !$0.isPaused }).first {
+            d?.set("下一笔：\(next.name)", forKey: "widgetTitle")
+            d?.set("¥\(String(format: "%.0f", next.amount)) · \(Theme.daysText(next.nextChargeDate))", forKey: "widgetDetail")
+        } else {
+            d?.set("PayPulse", forKey: "widgetTitle")
+            d?.set("还没有订阅", forKey: "widgetDetail")
+        }
+        let saved = UserDefaults.standard.double(forKey: "savingsSaved")
+        let target = UserDefaults.standard.double(forKey: "savingsTarget")
+        if target > 0 {
+            d?.set("攒钱 ¥\(Int(saved))/¥\(Int(target))", forKey: "widgetSavings")
+        }
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     private var header: some View {
@@ -136,6 +168,7 @@ struct HomeView: View {
                 Text("全部 \(subscriptions.count) ›").foregroundStyle(.secondary)
             }
             ForEach(subscriptions) { item in
+              SwipeRow(onEdit: { editingItem = item }, onDelete: { deletingItem = item }) {
                 HStack(spacing: 14) {
                     ServiceIconView(name: item.name, size: 46)
                     VStack(alignment: .leading, spacing: 2) {
@@ -153,6 +186,7 @@ struct HomeView: View {
                 .padding(14)
                 .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
                 .onTapGesture { selectedItem = item }
+              }
             }
         }
     }
