@@ -63,7 +63,7 @@ struct HomeView: View {
             get: { deletingItem != nil }, set: { if !$0 { deletingItem = nil } })) {
             Button("取消", role: .cancel) { deletingItem = nil }
             Button("删除", role: .destructive) {
-                if let i = deletingItem { context.delete(i); try? context.save() }
+                if let i = deletingItem { context.delete(i); try? context.save(); Task { await SyncService.pushBackup(context: context) } }
                 deletingItem = nil
             }
         } message: { Text("删除后不可恢复") }
@@ -116,7 +116,6 @@ struct HomeView: View {
             "\($0.name)|¥\(String(format: "%.0f", $0.amount))|\(Theme.daysText($0.nextChargeDate))"
         }
         Task {
-            await SyncService.restoreBackupIfEmpty(context: context)
             await SyncService.pushWidget(title: title, detail: detail, savings: savings, items: Array(items))
             let ok = await SyncService.pushBackup(context: context)
             await MainActor.run {
