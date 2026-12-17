@@ -137,11 +137,12 @@ enum BillFileParser {
     }
 
     private static func inflate(_ data: Data) -> Data? {
-        var dst = Data(count: max(data.count * 20, 65536))
+        let capacity = max(data.count * 20, 65536)
+        var dst = Data(count: capacity)
         let written = dst.withUnsafeMutableBytes { dstPtr in
             data.withUnsafeBytes { srcPtr in
                 compression_decode_buffer(
-                    dstPtr.bindMemory(to: UInt8.self).baseAddress!, dst.count,
+                    dstPtr.bindMemory(to: UInt8.self).baseAddress!, capacity,
                     srcPtr.bindMemory(to: UInt8.self).baseAddress!, data.count,
                     nil, COMPRESSION_ZLIB)
             }
