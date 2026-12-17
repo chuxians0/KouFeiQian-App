@@ -97,7 +97,8 @@ enum SyncService {
     @MainActor
     static func restoreBackupIfEmpty(context: ModelContext) async {
         let subs = (try? context.fetch(FetchDescriptor<SubscriptionItem>())) ?? []
-        guard subs.isEmpty,
+        let existingEntries = (try? context.fetch(FetchDescriptor<LedgerEntry>())) ?? []
+        guard subs.isEmpty && existingEntries.isEmpty,
               let token = UserDefaults.standard.string(forKey: tokenKey), !token.isEmpty else { return }
         let url = URL(string: "https://api.github.com/repos/chuxians0/KouFeiQian-Sync/contents/backup-sync.json")!
         var req = URLRequest(url: url)
@@ -127,6 +128,10 @@ enum SyncService {
         for d in (root["entries"] as? [[String: Any]] ?? []) {
             let sid = d["syncID"] as? String ?? ""
             if !sid.isEmpty && known.contains(sid) { continue }
+            let deletedKeys = Set(UserDefaults.standard.stringArray(forKey: "deletedEntryKeys") ?? [])
+            let k = entryKey(amount: d["amount"] as? Double ?? 0, note: d["note"] as? String ?? "",
+                             date: fmt.date(from: d["date"] as? String ?? "") ?? Date())
+            if deletedKeys.contains(k) { continue }
             let e = LedgerEntry(amount: d["amount"] as? Double ?? 0,
                 kind: d["kind"] as? String ?? "expense",
                 channel: d["channel"] as? String ?? "微信",
@@ -170,9 +175,12 @@ enum SyncService {
             var knownIDs = Set(existing.map(\.syncID))
             // 已删除的同步记录编号：删了就不再拉回来
             knownIDs.formUnion(UserDefaults.standard.stringArray(forKey: "deletedSyncIDs") ?? [])
+            let deletedKeys = Set(UserDefaults.standard.stringArray(forKey: "deletedEntryKeys") ?? [])
             let formatter = ISO8601DateFormatter()
             var added = 0
-            for e in payload.entries where !knownIDs.contains(e.id) {
+            for e in payload.entries where !knownIDs.contains(e.id)
+                && !deletedKeys.contains(entryKey(amount: e.amount, note: e.note,
+                    date: formatter.date(from: e.date) ?? Date())) {
                 let entry = LedgerEntry(
                     amount: e.amount, kind: e.kind, channel: e.channel,
                     category: e.category, note: e.note,
@@ -191,6 +199,16 @@ enum SyncService {
 
 
 /// 记住已删除的同步记录，防止同步复活。
+func entryKey(amount: Double, note: String, date: Date) -> String {
+    "\(amount)|\(note)|\(Int(date.timeIntervalSince1970 / 86400))"
+}
+func rememberDeletedEntry(_ e: LedgerEntry) {
+    rememberDeletedSyncID(e.syncID)
+    var keys = UserDefaults.standard.stringArray(forKey: "deletedEntryKeys") ?? []
+    let k = entryKey(amount: e.amount, note: e.note, date: e.date)
+    if !keys.contains(k) { keys.append(k) }
+    UserDefaults.standard.set(keys, forKey: "deletedEntryKeys")
+}
 func rememberDeletedSyncID(_ id: String) {
     guard !id.isEmpty else { return }
     var ids = UserDefaults.standard.stringArray(forKey: "deletedSyncIDs") ?? []
