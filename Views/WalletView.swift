@@ -70,8 +70,25 @@ struct AddBankCardView: View {
                         Label("扫描银行卡自动填充", systemImage: "camera.viewfinder")
                     }
                 }
+                Section("常用银行") {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 14) {
+                            ForEach(["工商银行", "农业银行", "建设银行", "中国银行", "交通银行", "招商银行", "邮储银行", "浦发银行"], id: \.self) { bank in
+                                Button { bankName = bank } label: {
+                                    VStack(spacing: 6) {
+                                        ServiceIconView(name: bank, size: 52)
+                                        Text(bank).font(.caption).foregroundStyle(.primary)
+                                    }.frame(width: 72)
+                                }.buttonStyle(.plain)
+                            }
+                        }.padding(.vertical, 4)
+                    }
+                }
                 Section("银行卡") {
-                    TextField("银行，如：招商银行", text: $bankName)
+                    HStack(spacing: 12) {
+                        ServiceIconView(name: bankName.isEmpty ? "银行卡" : bankName, size: 44)
+                        TextField("银行，如：招商银行", text: $bankName)
+                    }
                     Picker("类型", selection: $kind) {
                         Text("储蓄卡").tag("debit")
                         Text("信用卡").tag("credit")
@@ -172,7 +189,8 @@ struct BankCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
+            HStack(spacing: 10) {
+                ServiceIconView(name: card.bankName, size: 40)
                 Text(card.bankName).font(.title3.bold())
                 Spacer()
                 Text(kindText)
@@ -180,15 +198,25 @@ struct BankCardView: View {
                     .padding(.horizontal, 12).padding(.vertical, 5)
                     .background(.white.opacity(0.25), in: Capsule())
             }
+            HStack(spacing: 14) {
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(LinearGradient(colors: [.yellow.opacity(0.9), .orange.opacity(0.75)],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .frame(width: 46, height: 34)
+                Image(systemName: "wave.3.right").font(.title3.bold()).opacity(0.9)
+                Spacer()
+            }
+            .padding(.top, 18)
             Text(card.maskedNumber)
                 .font(.system(size: 24, weight: .bold, design: .monospaced))
-                .padding(.top, 24)
+                .padding(.top, 16)
             HStack {
                 Text(card.holderName)
                 Spacer()
                 if let day = card.repaymentDay {
                     Text("还款日 每月\(day)日")
                 }
+                Text("银联").font(.headline.italic())
             }
             .font(.subheadline)
             .padding(.top, 16)
@@ -200,6 +228,7 @@ struct BankCardView: View {
                            startPoint: .topLeading, endPoint: .bottomTrailing),
             in: RoundedRectangle(cornerRadius: 26)
         )
+        .aspectRatio(1.586, contentMode: .fit)
         .shadow(color: .black.opacity(0.18), radius: 18, y: 8)
     }
 
