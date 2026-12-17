@@ -7,6 +7,7 @@ struct SubscriptionDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @State private var showingDeleteConfirm = false
+    @State private var showingEdit = false
 
     var body: some View {
         ScrollView {
@@ -54,6 +55,18 @@ struct SubscriptionDetailView: View {
                 .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
 
                 Button {
+                    showingEdit = true
+                } label: {
+                    Text("编辑订阅")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity).padding(.vertical, 14)
+                        .background(Color.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 16))
+                        .foregroundStyle(.blue)
+                        .contentShape(RoundedRectangle(cornerRadius: 16))
+                }
+                .buttonStyle(.plain)
+
+                Button {
                     item.isPaused.toggle()
                     try? context.save()
                 } label: {
@@ -78,6 +91,7 @@ struct SubscriptionDetailView: View {
             .padding(20)
         }
         .background(Color(.systemGroupedBackground))
+        .sheet(isPresented: $showingEdit) { EditSubscriptionView(item: item) }
         .alert("删除这个订阅？", isPresented: $showingDeleteConfirm) {
             Button("取消", role: .cancel) {}
             Button("删除", role: .destructive) {
@@ -105,5 +119,41 @@ struct SubscriptionDetailView: View {
             Text(value).font(.headline)
         }
         .padding(.vertical, 14)
+    }
+}
+
+
+struct EditSubscriptionView: View {
+    @Bindable var item: SubscriptionItem
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
+    @State private var amountText = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("服务名称", text: $item.name)
+                TextField("套餐", text: $item.planName)
+                TextField("价格", text: $amountText).keyboardType(.decimalPad)
+                Picker("周期", selection: $item.cycle) {
+                    Text("每月").tag("monthly"); Text("每年").tag("yearly"); Text("每周").tag("weekly")
+                }
+                DatePicker("下次扣费", selection: $item.nextChargeDate, displayedComponents: .date)
+                TextField("扣款方式", text: $item.paymentLabel)
+                Stepper("提前 \(item.remindDaysBefore) 天提醒", value: $item.remindDaysBefore, in: 0...7)
+            }
+            .navigationTitle("编辑订阅")
+            .onAppear { amountText = String(format: "%.2f", item.amount) }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存") {
+                        item.amount = Double(amountText) ?? item.amount
+                        try? context.save()
+                        dismiss()
+                    }
+                }
+            }
+        }
     }
 }
