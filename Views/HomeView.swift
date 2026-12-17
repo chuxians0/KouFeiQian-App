@@ -6,6 +6,8 @@ import WidgetKit
 struct HomeView: View {
     @Query(sort: \SubscriptionItem.nextChargeDate) private var subscriptions: [SubscriptionItem]
     @State private var frontIndex = 0
+    @State private var syncOK: Bool? = nil
+    @State private var syncTime: String = ""
     @State private var showingStats = false
     @State private var selectedItem: SubscriptionItem?
     @State private var dragOffset: CGFloat = 0
@@ -17,6 +19,30 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 header
+            HStack {
+                if syncOK == true {
+                    Label("已同步 \(syncTime)", systemImage: "checkmark.icloud.fill")
+                        .font(.caption).foregroundStyle(.green)
+                } else {
+                    Button {
+                        Task {
+                            let ok = await SyncService.pushBackup(context: context)
+                            await MainActor.run {
+                                syncOK = ok
+                                let f = DateFormatter(); f.dateFormat = "HH:mm"
+                                syncTime = f.string(from: Date())
+                            }
+                        }
+                    } label: {
+                        Label(syncOK == false ? "未同步，点此一键同步" : "一键同步",
+                              systemImage: "arrow.triangle.2.circlepath.icloud")
+                            .font(.caption.bold())
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                }
+                Spacer()
+            }
                 if subscriptions.isEmpty {
                     emptyState
                 } else {
@@ -92,7 +118,12 @@ struct HomeView: View {
         Task {
             await SyncService.restoreBackupIfEmpty(context: context)
             await SyncService.pushWidget(title: title, detail: detail, savings: savings, items: Array(items))
-            await SyncService.pushBackup(context: context)
+            let ok = await SyncService.pushBackup(context: context)
+            await MainActor.run {
+                syncOK = ok
+                let f = DateFormatter(); f.dateFormat = "HH:mm"
+                syncTime = f.string(from: Date())
+            }
         }
     }
 
