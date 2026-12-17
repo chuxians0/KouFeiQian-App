@@ -116,8 +116,10 @@ struct HomeView: View {
             "\($0.name)|¥\(String(format: "%.0f", $0.amount))|\(Theme.daysText($0.nextChargeDate))"
         }
         Task {
-            await SyncService.pushWidget(title: title, detail: detail, savings: savings, items: Array(items))
-            let ok = await SyncService.pushBackup(context: context)
+            async let widgetPush: () = SyncService.pushWidget(title: title, detail: detail, savings: savings, items: Array(items))
+            async let backupPush: Bool = SyncService.pushBackup(context: context)
+            _ = await widgetPush
+            let ok = await backupPush
             await MainActor.run {
                 syncOK = ok
                 let f = DateFormatter(); f.dateFormat = "HH:mm"
