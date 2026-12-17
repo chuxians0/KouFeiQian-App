@@ -76,6 +76,22 @@ struct ServiceIconView: View {
         case let n where n.contains("芒果"): return "mgtv.com"
         case let n where n.contains("QQ音乐"): return "y.qq.com"
         case let n where n.contains("酷狗"): return "kugou.com"
+        case let n where n.contains("工商"): return "icbc.com.cn"
+        case let n where n.contains("农业银行"): return "abchina.com"
+        case let n where n.contains("建设银行"): return "ccb.com"
+        case let n where n.contains("中国银行"): return "boc.cn"
+        case let n where n.contains("交通银行"): return "bankcomm.com"
+        case let n where n.contains("招商"): return "cmbchina.com"
+        case let n where n.contains("邮储"): return "psbc.com"
+        case let n where n.contains("浦发"): return "spdb.com.cn"
+        case let n where n.contains("兴业"): return "cib.com.cn"
+        case let n where n.contains("中信"): return "citicbank.com"
+        case let n where n.contains("民生"): return "cmbc.com.cn"
+        case let n where n.contains("光大"): return "cebbank.com"
+        case let n where n.contains("平安"): return "pingan.com"
+        case let n where n.contains("广发"): return "cgbchina.com.cn"
+        case let n where n.contains("华夏"): return "hxb.com.cn"
+        case let n where n.contains("现金"): return "pbc.gov.cn"
         default: return nil
         }
     }
