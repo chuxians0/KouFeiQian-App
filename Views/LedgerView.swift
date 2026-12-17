@@ -17,6 +17,7 @@ struct LedgerView: View {
     @State private var showingBill = false
     @State private var showingSettings = false
     @AppStorage(SyncService.tokenKey) private var syncToken = ""
+    @AppStorage("monthlyBudget") private var monthlyBudget = 0.0
 
     private var monthEntries: [LedgerEntry] {
         let cal = Calendar.current
@@ -68,6 +69,15 @@ struct LedgerView: View {
                                             Color(red: 0.10, green: 0.75, blue: 0.55)],
                                    startPoint: .topLeading, endPoint: .bottomTrailing),
                     in: RoundedRectangle(cornerRadius: 26))
+
+                if monthlyBudget > 0 {
+                    let over = expense > monthlyBudget
+                    Text(over ? "本月支出 ¥\(Int(expense))，已超预算 ¥\(Int(monthlyBudget))"
+                              : "本月预算 ¥\(Int(monthlyBudget))，还剩 ¥\(Int(monthlyBudget - expense))")
+                        .font(.subheadline.bold()).foregroundStyle(over ? .red : .green)
+                        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                        .background((over ? Color.red : Color.green).opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
+                }
 
                 HStack(spacing: 12) {
                     channelCard("微信", color: .green)
@@ -316,6 +326,7 @@ struct SyncSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @AppStorage(SyncService.tokenKey) private var syncToken = ""
+    @AppStorage("monthlyBudget") private var monthlyBudget = 0.0
     @State private var tokenInput = ""
     var onSync: (String) -> Void
 
