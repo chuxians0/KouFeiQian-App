@@ -135,8 +135,7 @@ struct MonthlyBillView: View {
             if rows.isEmpty { Text("暂无").foregroundStyle(.secondary) }
             ForEach(rows) { entry in
                 HStack {
-                    Circle().fill(color).frame(width: 40, height: 40)
-                        .overlay { Text(String((entry.note.isEmpty ? entry.category : entry.note).prefix(1))).bold().foregroundStyle(.white) }
+                    ServiceIconView(name: entry.channel, size: 40)
                     VStack(alignment: .leading) {
                         Text(entry.note.isEmpty ? entry.category : entry.note).font(.headline)
                         Text("\(entry.channel) · \(entry.category) · \(entry.date.formatted(.dateTime.month().day().locale(Locale(identifier: "zh_CN"))))")
