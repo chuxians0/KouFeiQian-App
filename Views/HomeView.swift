@@ -62,7 +62,14 @@ struct HomeView: View {
 
     private func updateWidget() {
         let bid = Bundle.main.bundleIdentifier ?? "com.haoping.koufeiqian"
-        let d = UserDefaults(suiteName: "group.\(bid)")
+        let suites = ["group.\(bid)", "group.com.haoping.koufeiqian"]
+            .compactMap { UserDefaults(suiteName: $0) }
+        let d = suites.first
+        defer { for s in suites.dropFirst() {
+            for k in ["widgetTitle", "widgetDetail", "widgetSavings"] {
+                s.set(d?.string(forKey: k), forKey: k)
+            }
+        } }
         if let next = subscriptions.filter({ !$0.isPaused }).first {
             d?.set("下一笔：\(next.name)", forKey: "widgetTitle")
             d?.set("¥\(String(format: "%.0f", next.amount)) · \(Theme.daysText(next.nextChargeDate))", forKey: "widgetDetail")
