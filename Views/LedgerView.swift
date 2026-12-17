@@ -297,10 +297,40 @@ struct AddLedgerEntryView: View {
     @State private var amountText = ""
     @State private var category = "经营收款"
     @State private var note = ""
+    @Query(sort: \SubscriptionItem.nextChargeDate) private var subscriptions: [SubscriptionItem]
+    @State private var paidSub: SubscriptionItem?
 
     var body: some View {
         NavigationStack {
             Form {
+                Section("待付款（快到期）") {
+                    let soon = subscriptions.filter { Theme.daysUntil($0.nextChargeDate) <= 7 && !$0.isPaused }
+                    if soon.isEmpty { Text("7 天内没有待付款").foregroundStyle(.secondary) }
+                    ForEach(soon) { sub in
+                        Button {
+                            paidSub = sub
+                            kind = "expense"
+                            amountText = String(format: "%.2f", sub.amount)
+                            note = sub.name
+                            category = sub.category.isEmpty ? "其他" : sub.category
+                            channel = sub.paymentLabel.contains("微信") ? "微信"
+                                : sub.paymentLabel.contains("支付宝") ? "支付宝" : "银行卡"
+                        } label: {
+                            HStack {
+                                ServiceIconView(name: sub.name, size: 36)
+                                VStack(alignment: .leading) {
+                                    Text(sub.name).foregroundStyle(.primary)
+                                    Text(Theme.daysText(sub.nextChargeDate)).font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Text("¥\(sub.amount, specifier: "%.0f")").foregroundStyle(.primary)
+                                if paidSub?.id == sub.id {
+                                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                                }
+                            }
+                        }
+                    }
+                }
                 Picker("类型", selection: $kind) {
                     Text("收入").tag("income")
                     Text("支出").tag("expense")
@@ -322,6 +352,14 @@ struct AddLedgerEntryView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("保存") {
+                        if let sub = paidSub {
+                            let cal = Calendar.current
+                            switch sub.cycle {
+                            case "yearly": sub.nextChargeDate = cal.date(byAdding: .year, value: 1, to: sub.nextChargeDate) ?? sub.nextChargeDate
+                            case "weekly": sub.nextChargeDate = cal.date(byAdding: .day, value: 7, to: sub.nextChargeDate) ?? sub.nextChargeDate
+                            default: sub.nextChargeDate = cal.date(byAdding: .month, value: 1, to: sub.nextChargeDate) ?? sub.nextChargeDate
+                            }
+                        }
                         let entry = LedgerEntry(amount: Double(amountText) ?? 0, kind: kind,
                                                 channel: channel, category: category, note: note)
                         context.insert(entry)
