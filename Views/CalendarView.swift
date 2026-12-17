@@ -135,8 +135,7 @@ struct CalendarView: View {
                 .font(.title3.bold())
             ForEach(ledger(onDay: selectedDay)) { entry in
                 HStack {
-                    Circle().fill(entry.kind == "income" ? Color.green : Color.orange).frame(width: 40, height: 40)
-                        .overlay { Text(String((entry.note.isEmpty ? entry.category : entry.note).prefix(1))).font(.subheadline.bold()).foregroundStyle(.white) }
+                    ServiceIconView(name: entry.channel, size: 40)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(entry.note.isEmpty ? entry.category : entry.note).font(.headline)
                         Text("\(entry.channel) · \(entry.category)").font(.subheadline).foregroundStyle(.secondary)
@@ -151,11 +150,7 @@ struct CalendarView: View {
             } else {
                 ForEach(items) { item in
                     HStack {
-                        Circle().fill(Color.blue).frame(width: 40, height: 40)
-                            .overlay {
-                                Text(String(item.name.prefix(1)))
-                                    .font(.subheadline.bold()).foregroundStyle(.white)
-                            }
+                        ServiceIconView(name: item.name, size: 40)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.name).font(.headline)
                             Text(item.paymentLabel).font(.subheadline).foregroundStyle(.secondary)
