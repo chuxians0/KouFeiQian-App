@@ -196,7 +196,7 @@ struct LedgerView: View {
             }
         }
         .fileImporter(isPresented: $showingImporter,
-                      allowedContentTypes: [.commaSeparatedText, .plainText, .data]) { result in
+                      allowedContentTypes: [.commaSeparatedText, .plainText, .data, UTType(filenameExtension: "xlsx") ?? .data]) { result in
             if case .success(let url) = result { importBillFile(url) }
         }
         .onChange(of: photoItem) { _, item in
@@ -221,26 +221,28 @@ struct LedgerView: View {
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
     }
 
-    /// 导入微信/支付宝导出的账单文件（CSV/TXT），逐行提取金额自动入账。
+    /// 导入支付宝 CSV / 微信 XLSX 账单，按官方表头解析，重复导入自动跳过。
     private func importBillFile(_ url: URL) {
         guard url.startAccessingSecurityScopedResource() else { return }
         defer { url.stopAccessingSecurityScopedResource() }
         guard let data = try? Data(contentsOf: url) else { return }
-        let gbk = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue)))
-        let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: gbk) ?? ""
-        let channel = text.contains("支付宝") || url.lastPathComponent.contains("alipay") ? "支付宝" : "微信"
-        var count = 0
-        for line in text.split(separator: "\n") {
-            let s = String(line)
-            guard let amount = BillParser.amount(in: s), amount > 0 else { continue }
-            let isIncome = s.contains("收入") || s.contains("收款") || s.contains("退款")
-            let entry = LedgerEntry(amount: amount, kind: isIncome ? "income" : "expense",
-                                    channel: channel, category: "账单导入",
-                                    note: String(s.prefix(24)), source: "import")
+        let (channel, parsed) = BillFileParser.parse(data: data, filename: url.lastPathComponent)
+        let existingIDs = Set(entries.map(\.syncID))
+        var count = 0, skipped = 0
+        for e in parsed {
+            let uid = "bill-\(e.uniqueID)"
+            if existingIDs.contains(uid) { skipped += 1; continue }
+            let entry = LedgerEntry(amount: e.amount, kind: e.isIncome ? "income" : "expense",
+                                    channel: channel, category: e.category,
+                                    note: e.note, date: e.date, source: "import")
+            entry.syncID = uid
             context.insert(entry)
             count += 1
         }
-        importMessage = count > 0 ? "已从账单文件自动入账 \(count) 笔（\(channel)）" : "没识别到金额，请确认是微信/支付宝导出的账单文件"
+        try? context.save()
+        importMessage = parsed.isEmpty
+            ? "没识别到账单明细，请确认是支付宝/微信导出的账单文件"
+            : "已导入 \(channel)账单 \(count) 笔" + (skipped > 0 ? "，跳过重复 \(skipped) 笔" : "")
     }
 
     /// 截图识别：Vision OCR 提取金额，按收款/付款关键词判断收支。
