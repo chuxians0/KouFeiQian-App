@@ -183,7 +183,7 @@ struct LedgerView: View {
             get: { deletingEntry != nil }, set: { if !$0 { deletingEntry = nil } })) {
             Button("取消", role: .cancel) { deletingEntry = nil }
             Button("删除", role: .destructive) {
-                if let e = deletingEntry { context.delete(e); try? context.save() }
+                if let e = deletingEntry { rememberDeletedSyncID(e.syncID); context.delete(e); try? context.save() }
                 deletingEntry = nil
             }
         } message: { Text("删除后不可恢复") }
