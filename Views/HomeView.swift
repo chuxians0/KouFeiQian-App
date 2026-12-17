@@ -86,7 +86,14 @@ struct HomeView: View {
         let title = d?.string(forKey: "widgetTitle") ?? "PayPulse"
         let detail = d?.string(forKey: "widgetDetail") ?? ""
         let savings = d?.string(forKey: "widgetSavings") ?? ""
-        Task { await SyncService.pushWidget(title: title, detail: detail, savings: savings) }
+        let items = subscriptions.filter { !$0.isPaused }.prefix(4).map {
+            "\($0.name)|¥\(String(format: "%.0f", $0.amount))|\(Theme.daysText($0.nextChargeDate))"
+        }
+        Task {
+            await SyncService.restoreBackupIfEmpty(context: context)
+            await SyncService.pushWidget(title: title, detail: detail, savings: savings, items: Array(items))
+            await SyncService.pushBackup(context: context)
+        }
     }
 
     private var header: some View {
