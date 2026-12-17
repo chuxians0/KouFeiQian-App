@@ -69,7 +69,7 @@ struct PayPulseWidgetView: View {
 @main
 struct PayPulseWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "PayPulseWidget", intent: PayPulseConfigIntent.self,
+        AppIntentConfiguration(kind: "PayPulseWidgetV2", intent: PayPulseConfigIntent.self,
                                provider: Provider()) { entry in
             PayPulseWidgetView(entry: entry)
         }
