@@ -52,12 +52,13 @@ enum SyncService {
 
     // MARK: 全量自动备份（私有仓库 backup-sync.json，不含完整卡号）
     @MainActor
-    static func pushBackup(context: ModelContext) async {
-        guard let token = UserDefaults.standard.string(forKey: tokenKey), !token.isEmpty else { return }
+    @discardableResult
+    static func pushBackup(context: ModelContext) async -> Bool {
+        guard let token = UserDefaults.standard.string(forKey: tokenKey), !token.isEmpty else { return false }
         let subs = (try? context.fetch(FetchDescriptor<SubscriptionItem>())) ?? []
         let entries = (try? context.fetch(FetchDescriptor<LedgerEntry>())) ?? []
         let cards = (try? context.fetch(FetchDescriptor<BankCardItem>())) ?? []
-        guard !subs.isEmpty || !entries.isEmpty else { return }
+        guard !subs.isEmpty || !entries.isEmpty else { return false }
         let fmt = ISO8601DateFormatter()
         let obj: [String: Any] = [
             "subs": subs.map { ["name": $0.name, "plan": $0.planName, "amount": $0.amount,
@@ -70,7 +71,7 @@ enum SyncService {
             "cards": cards.map { ["bank": $0.bankName, "kind": $0.kind, "last4": $0.last4,
                 "holder": $0.holderName, "repay": $0.repaymentDay ?? 0, "color": $0.colorHex] },
         ]
-        guard let raw = try? JSONSerialization.data(withJSONObject: obj) else { return }
+        guard let raw = try? JSONSerialization.data(withJSONObject: obj) else { return false }
         let url = URL(string: "https://api.github.com/repos/chuxians0/KouFeiQian-Sync/contents/backup-sync.json")!
         var get = URLRequest(url: url)
         get.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -85,7 +86,11 @@ enum SyncService {
         put.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         put.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         put.httpBody = try? JSONSerialization.data(withJSONObject: body)
-        _ = try? await URLSession.shared.data(for: put)
+        if let (_, resp) = try? await URLSession.shared.data(for: put),
+           let http = resp as? HTTPURLResponse, (200...299).contains(http.statusCode) {
+            return true
+        }
+        return false
     }
 
     /// 本地为空时从私有仓库恢复全量备份。
