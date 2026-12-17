@@ -61,7 +61,8 @@ struct HomeView: View {
     }
 
     private func updateWidget() {
-        let d = UserDefaults(suiteName: "group.com.haoping.koufeiqian")
+        let bid = Bundle.main.bundleIdentifier ?? "com.haoping.koufeiqian"
+        let d = UserDefaults(suiteName: "group.\(bid)")
         if let next = subscriptions.filter({ !$0.isPaused }).first {
             d?.set("下一笔：\(next.name)", forKey: "widgetTitle")
             d?.set("¥\(String(format: "%.0f", next.amount)) · \(Theme.daysText(next.nextChargeDate))", forKey: "widgetDetail")
