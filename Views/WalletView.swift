@@ -219,10 +219,7 @@ struct BankCardView: View {
                     .background(.white.opacity(0.25), in: Capsule())
             }
             HStack(spacing: 14) {
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(LinearGradient(colors: [.yellow.opacity(0.9), .orange.opacity(0.75)],
-                                         startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 46, height: 34)
+                MetalChipView()
                 Image(systemName: "wave.3.right").font(.title3.bold()).opacity(0.9)
                 Spacer()
             }
@@ -236,7 +233,7 @@ struct BankCardView: View {
                 if let day = card.repaymentDay {
                     Text("还款日 每月\(day)日")
                 }
-                Text("银联").font(.headline.italic())
+                UnionPayLogoView()
             }
             .font(.subheadline)
             .padding(.top, 16)
@@ -259,5 +256,69 @@ struct BankCardView: View {
         case "alipay": return "支付宝"
         default: return "储蓄卡"
         }
+    }
+}
+
+
+/// 真实金属芯片：金色渐变 + 触点刻线。
+struct MetalChipView: View {
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 7)
+                .fill(LinearGradient(colors: [Color(red: 0.98, green: 0.85, blue: 0.45),
+                                              Color(red: 0.85, green: 0.62, blue: 0.22),
+                                              Color(red: 0.99, green: 0.90, blue: 0.58)],
+                                     startPoint: .topLeading, endPoint: .bottomTrailing))
+            Canvas { ctx, size in
+                let line = Color(red: 0.55, green: 0.38, blue: 0.10).opacity(0.85)
+                var p = Path()
+                let w = size.width, h = size.height
+                p.move(to: CGPoint(x: 0, y: h * 0.32)); p.addLine(to: CGPoint(x: w * 0.34, y: h * 0.32))
+                p.move(to: CGPoint(x: 0, y: h * 0.68)); p.addLine(to: CGPoint(x: w * 0.34, y: h * 0.68))
+                p.move(to: CGPoint(x: w, y: h * 0.32)); p.addLine(to: CGPoint(x: w * 0.66, y: h * 0.32))
+                p.move(to: CGPoint(x: w, y: h * 0.68)); p.addLine(to: CGPoint(x: w * 0.66, y: h * 0.68))
+                p.addRoundedRect(in: CGRect(x: w * 0.34, y: h * 0.22, width: w * 0.32, height: h * 0.56),
+                                 cornerSize: CGSize(width: 4, height: 4))
+                ctx.stroke(p, with: .color(line), lineWidth: 1.4)
+            }
+        }
+        .frame(width: 48, height: 36)
+        .overlay(RoundedRectangle(cornerRadius: 7)
+            .stroke(Color(red: 0.6, green: 0.42, blue: 0.12), lineWidth: 1))
+        .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+    }
+}
+
+/// 银联标识：红蓝绿三色斜条。
+struct UnionPayLogoView: View {
+    var body: some View {
+        HStack(spacing: 5) {
+            ZStack {
+                stripe(Color(red: 0.85, green: 0.05, blue: 0.12), x: -9)
+                stripe(Color(red: 0.0, green: 0.25, blue: 0.62), x: 0)
+                stripe(Color(red: 0.0, green: 0.55, blue: 0.35), x: 9)
+            }
+            .frame(width: 34, height: 22)
+            Text("UnionPay").font(.system(size: 13, weight: .bold, design: .rounded)).italic()
+        }
+        .padding(.horizontal, 8).padding(.vertical, 4)
+        .background(.white.opacity(0.92), in: RoundedRectangle(cornerRadius: 6))
+        .foregroundStyle(Color(red: 0.0, green: 0.25, blue: 0.62))
+    }
+    private func stripe(_ color: Color, x: CGFloat) -> some View {
+        Parallelogram().fill(color).frame(width: 13, height: 22).offset(x: x)
+    }
+}
+
+struct Parallelogram: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        let skew = rect.width * 0.45
+        p.move(to: CGPoint(x: rect.minX + skew, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.maxX - skew, y: rect.maxY))
+        p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        p.closeSubpath()
+        return p
     }
 }
