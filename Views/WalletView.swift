@@ -148,6 +148,10 @@ struct BankCardDetailView: View {
     let card: BankCardItem
     @State private var fullNumber: String?
     @State private var revealFailed = false
+    @Query private var subscriptions: [SubscriptionItem]
+    @Query private var allCards: [BankCardItem]
+    @Environment(\.modelContext) private var context
+    @State private var migrated = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -176,6 +180,22 @@ struct BankCardDetailView: View {
                     Text("没有读到完整卡号：示例卡没有存真实卡号，自己添加的卡验证后可查看。")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
+            }
+            let mine = subscriptions.filter { $0.paymentLabel.contains(card.last4) && !card.last4.isEmpty }
+            if !mine.isEmpty {
+                Text("这张卡扣的订阅（\(mine.count) 个）").font(.headline)
+                ForEach(mine) { sub in
+                    HStack { ServiceIconView(name: sub.name, size: 36); Text(sub.name)
+                        Spacer(); Text("¥\(sub.amount, specifier: "%.0f")") }
+                }
+                ForEach(allCards.filter { $0.cardID != card.cardID }) { other in
+                    Button("一键迁移到 \(other.bankName) 尾号\(other.last4)") {
+                        mine.forEach { $0.paymentLabel = "\(other.bankName) · 尾号\(other.last4)" }
+                        try? context.save()
+                        migrated = true
+                    }.buttonStyle(.bordered)
+                }
+                if migrated { Text("迁移完成").foregroundStyle(.green) }
             }
             Spacer()
         }
