@@ -48,52 +48,30 @@ enum Theme {
     }
 }
 
-/// 真实品牌图标：联网拉取服务官网 favicon，失败回退首字圆圈。
+/// 真实高清图标：联网拉 App Store 官方应用图标（512px），失败回退官网 favicon，再回退首字。
 struct ServiceIconView: View {
     let name: String
     var size: CGFloat = 46
+    @State private var iconURL: URL?
 
-    static func domain(for name: String) -> String? {
-        switch name {
-        case let n where n.contains("网易云"): return "music.163.com"
-        case let n where n.contains("汽水"): return "qishui.douyin.com"
-        case let n where n.contains("iCloud") || n.contains("Apple"): return "icloud.com"
-        case let n where n.contains("美团"): return "meituan.com"
-        case let n where n.contains("哔哩") || n.contains("B站"): return "bilibili.com"
-        case let n where n.contains("腾讯视频"): return "v.qq.com"
-        case let n where n.contains("爱奇艺"): return "iqiyi.com"
-        case let n where n.contains("88VIP") || n.contains("淘宝"): return "taobao.com"
-        case let n where n.contains("京东"): return "jd.com"
-        case let n where n.contains("微信"): return "weixin.qq.com"
-        case let n where n.contains("支付宝"): return "alipay.com"
-        case let n where n.contains("ChatGPT") || n.contains("OpenAI"): return "chatgpt.com"
-        case let n where n.contains("知乎"): return "zhihu.com"
-        case let n where n.contains("抖音"): return "douyin.com"
-        case let n where n.contains("饿了么"): return "ele.me"
-        case let n where n.contains("拼多多"): return "pinduoduo.com"
-        case let n where n.contains("百度"): return "baidu.com"
-        case let n where n.contains("优酷"): return "youku.com"
-        case let n where n.contains("芒果"): return "mgtv.com"
-        case let n where n.contains("QQ音乐"): return "y.qq.com"
-        case let n where n.contains("酷狗"): return "kugou.com"
-        case let n where n.contains("工商"): return "icbc.com.cn"
-        case let n where n.contains("农业银行"): return "abchina.com"
-        case let n where n.contains("建设银行"): return "ccb.com"
-        case let n where n.contains("中国银行"): return "boc.cn"
-        case let n where n.contains("交通银行"): return "bankcomm.com"
-        case let n where n.contains("招商"): return "cmbchina.com"
-        case let n where n.contains("邮储"): return "psbc.com"
-        case let n where n.contains("浦发"): return "spdb.com.cn"
-        case let n where n.contains("兴业"): return "cib.com.cn"
-        case let n where n.contains("中信"): return "citicbank.com"
-        case let n where n.contains("民生"): return "cmbc.com.cn"
-        case let n where n.contains("光大"): return "cebbank.com"
-        case let n where n.contains("平安"): return "pingan.com"
-        case let n where n.contains("广发"): return "cgbchina.com.cn"
-        case let n where n.contains("华夏"): return "hxb.com.cn"
-        case let n where n.contains("银行卡") || n.contains("银联"): return "unionpay.com"
-        default: return nil
-        }
+    static func searchTerm(for name: String) -> String {
+        let map: [(String, String)] = [
+            ("工商", "中国工商银行"), ("农业银行", "中国农业银行"), ("建设银行", "中国建设银行"),
+            ("中国银行", "中国银行"), ("交通银行", "交通银行"), ("招商", "招商银行"),
+            ("邮储", "邮储银行"), ("浦发", "浦发银行"), ("兴业", "兴业银行"),
+            ("中信", "中信银行"), ("民生", "民生银行"), ("光大", "光大银行"),
+            ("平安", "平安银行"), ("广发", "广发银行"), ("华夏", "华夏银行"),
+            ("银行卡", "云闪付"), ("银联", "云闪付"),
+            ("微信", "微信"), ("支付宝", "支付宝"), ("网易云", "网易云音乐"),
+            ("汽水", "汽水音乐"), ("iCloud", "iCloud"), ("Apple", "Apple"),
+            ("美团", "美团"), ("哔哩", "哔哩哔哩"), ("B站", "哔哩哔哩"),
+            ("腾讯视频", "腾讯视频"), ("爱奇艺", "爱奇艺"), ("淘宝", "淘宝"),
+            ("88VIP", "淘宝"), ("京东", "京东"), ("ChatGPT", "ChatGPT"),
+            ("知乎", "知乎"), ("抖音", "抖音"), ("饿了么", "饿了么"),
+            ("拼多多", "拼多多"), ("优酷", "优酷"), ("芒果", "芒果TV"),
+            ("QQ音乐", "QQ音乐"), ("酷狗", "酷狗音乐"),
+        ]
+        return map.first { name.contains($0.0) }?.1 ?? name
     }
 
     var body: some View {
@@ -103,18 +81,13 @@ struct ServiceIconView: View {
                     .font(.system(size: size * 0.52)).foregroundStyle(.green)
                     .frame(width: size, height: size)
                     .background(.white, in: Circle())
-            } else
-            if let domain = Self.domain(for: name),
-               let url = URL(string: "https://icons.duckduckgo.com/ip3/\(domain).ico") {
-                AsyncImage(url: url) { phase in
+            } else if let iconURL {
+                AsyncImage(url: iconURL) { phase in
                     if let image = phase.image {
-                        image.resizable().scaledToFit()
-                            .padding(size * 0.16)
+                        image.resizable().scaledToFill()
                             .frame(width: size, height: size)
-                            .background(.white, in: Circle())
-                    } else {
-                        fallback
-                    }
+                            .clipShape(Circle())
+                    } else { fallback }
                 }
             } else {
                 fallback
@@ -122,6 +95,34 @@ struct ServiceIconView: View {
         }
         .frame(width: size, height: size)
         .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
+        .task(id: name) { await loadIcon() }
+    }
+
+    private func loadIcon() async {
+        let term = Self.searchTerm(for: name)
+        let key = "iconURL_\(term)"
+        if let cached = UserDefaults.standard.string(forKey: key), let url = URL(string: cached) {
+            iconURL = url; return
+        }
+        var comps = URLComponents(string: "https://itunes.apple.com/search")!
+        comps.queryItems = [
+            URLQueryItem(name: "term", value: term),
+            URLQueryItem(name: "country", value: "CN"),
+            URLQueryItem(name: "entity", value: "software"),
+            URLQueryItem(name: "limit", value: "5"),
+        ]
+        guard let url = comps.url,
+              let (data, _) = try? await URLSession.shared.data(from: url),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let results = json["results"] as? [[String: Any]] else { return }
+        // 优先名称完全匹配/包含搜索词的结果
+        let best = results.first { ($0["trackName"] as? String)?.contains(term) == true } ?? results.first
+        guard var art = best?["artworkUrl100"] as? String else { return }
+        art = art.replacingOccurrences(of: "100x100bb", with: "512x512bb")
+        if let u = URL(string: art) {
+            UserDefaults.standard.set(art, forKey: key)
+            iconURL = u
+        }
     }
 
     private var fallback: some View {
