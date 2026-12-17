@@ -55,13 +55,16 @@ struct SubscriptionDetailView: View {
 
                 Button {
                     item.isPaused.toggle()
+                    try? context.save()
                 } label: {
                     Text(item.isPaused ? "恢复订阅" : "暂停订阅")
                         .font(.headline)
                         .frame(maxWidth: .infinity).padding(.vertical, 14)
                         .background(Color.orange.opacity(0.15), in: RoundedRectangle(cornerRadius: 16))
                         .foregroundStyle(.orange)
+                        .contentShape(RoundedRectangle(cornerRadius: 16))
                 }
+                .buttonStyle(.plain)
 
                 Button(role: .destructive) {
                     showingDeleteConfirm = true
@@ -75,11 +78,15 @@ struct SubscriptionDetailView: View {
             .padding(20)
         }
         .background(Color(.systemGroupedBackground))
-        .confirmationDialog("删除这个订阅？", isPresented: $showingDeleteConfirm) {
+        .alert("删除这个订阅？", isPresented: $showingDeleteConfirm) {
+            Button("取消", role: .cancel) {}
             Button("删除", role: .destructive) {
                 context.delete(item)
+                try? context.save()
                 dismiss()
             }
+        } message: {
+            Text("删除后不可恢复")
         }
     }
 
