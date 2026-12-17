@@ -91,15 +91,21 @@ struct ServiceIconView: View {
         case let n where n.contains("平安"): return "pingan.com"
         case let n where n.contains("广发"): return "cgbchina.com.cn"
         case let n where n.contains("华夏"): return "hxb.com.cn"
-        case let n where n.contains("现金"): return "pbc.gov.cn"
+        case let n where n.contains("银行卡") || n.contains("银联"): return "unionpay.com"
         default: return nil
         }
     }
 
     var body: some View {
         Group {
+            if name.contains("现金") {
+                Image(systemName: "banknote.fill")
+                    .font(.system(size: size * 0.52)).foregroundStyle(.green)
+                    .frame(width: size, height: size)
+                    .background(.white, in: Circle())
+            } else
             if let domain = Self.domain(for: name),
-               let url = URL(string: "https://www.google.com/s2/favicons?domain=\(domain)&sz=128") {
+               let url = URL(string: "https://icons.duckduckgo.com/ip3/\(domain).ico") {
                 AsyncImage(url: url) { phase in
                     if let image = phase.image {
                         image.resizable().scaledToFit()
