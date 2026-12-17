@@ -23,6 +23,31 @@ enum SyncService {
     struct ContentsResponse: Decodable {
         let content: String
         let encoding: String
+        let sha: String?
+    }
+
+    /// 双向同步：把小组件摘要推到私有仓库（需可写令牌）。
+    static func pushWidget(title: String, detail: String, savings: String) async {
+        guard let token = UserDefaults.standard.string(forKey: tokenKey), !token.isEmpty else { return }
+        let url = URL(string: "https://api.github.com/repos/chuxians0/KouFeiQian-Sync/contents/widget.json")!
+        var get = URLRequest(url: url)
+        get.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        var sha: String? = nil
+        if let (data, _) = try? await URLSession.shared.data(for: get),
+           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            sha = obj["sha"] as? String
+        }
+        let payload = ["title": title, "detail": detail, "savings": savings]
+        guard let raw = try? JSONSerialization.data(withJSONObject: payload) else { return }
+        var body: [String: Any] = ["message": "PayPulse 自动同步小组件",
+                                   "content": raw.base64EncodedString(), "branch": "main"]
+        if let sha { body["sha"] = sha }
+        var put = URLRequest(url: url)
+        put.httpMethod = "PUT"
+        put.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        put.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        put.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        _ = try? await URLSession.shared.data(for: put)
     }
 
     @MainActor
