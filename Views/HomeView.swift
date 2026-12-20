@@ -73,9 +73,18 @@ struct HomeView: View {
         // 记一笔支出并把下次扣款推进一个周期
         let channel = item.paymentLabel.contains("微信") ? "微信"
             : item.paymentLabel.contains("支付宝") ? "支付宝" : "银行卡"
-        context.insert(LedgerEntry(amount: item.amount, kind: "expense", channel: channel,
-                                   category: item.category.isEmpty ? "其他" : item.category,
-                                   note: item.name, date: Date(), source: "paid"))
+        // 去重：最近 7 天已有同名同金额支出（手动记过），不再重复记
+        let recent = (try? context.fetch(FetchDescriptor<LedgerEntry>())) ?? []
+        let dup = recent.contains {
+            $0.kind == "expense" && $0.note == item.name
+                && abs($0.amount - item.amount) < 0.01
+                && abs($0.date.timeIntervalSinceNow) < 7 * 86400
+        }
+        if !dup {
+            context.insert(LedgerEntry(amount: item.amount, kind: "expense", channel: channel,
+                                       category: item.category.isEmpty ? "其他" : item.category,
+                                       note: item.name, date: Date(), source: "paid"))
+        }
         let cal = Calendar.current
         switch item.cycle {
         case "yearly": item.nextChargeDate = cal.date(byAdding: .year, value: 1, to: item.nextChargeDate) ?? item.nextChargeDate
