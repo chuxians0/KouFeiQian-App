@@ -130,7 +130,7 @@ struct HomeView: View {
             _ = await widgetPush
             let ok = await backupPush
             await MainActor.run {
-                syncOK = ok
+                if ok || syncOK != true { syncOK = ok }
                 let f = DateFormatter(); f.dateFormat = "HH:mm"
                 syncTime = f.string(from: Date())
             }
