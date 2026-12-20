@@ -6,6 +6,10 @@ struct CalendarView: View {
     @Query(sort: \SubscriptionItem.nextChargeDate) private var subscriptions: [SubscriptionItem]
     @Query(sort: \LedgerEntry.date, order: .reverse) private var entries: [LedgerEntry]
     @State private var selectedDay: Int = Calendar.current.component(.day, from: Date())
+    @State private var monthOffset: Int = 0
+    private var displayedDate: Date {
+        calendar.date(byAdding: .month, value: monthOffset, to: Date()) ?? Date()
+    }
 
     private var calendar: Calendar {
         var c = Calendar(identifier: .gregorian)
@@ -15,11 +19,11 @@ struct CalendarView: View {
     }
 
     private var monthStart: Date {
-        calendar.date(from: calendar.dateComponents([.year, .month], from: Date())) ?? Date()
+        calendar.date(from: calendar.dateComponents([.year, .month], from: displayedDate)) ?? displayedDate
     }
 
     private var daysInMonth: Int {
-        calendar.range(of: .day, in: .month, for: Date())?.count ?? 30
+        calendar.range(of: .day, in: .month, for: displayedDate)?.count ?? 30
     }
 
     private var firstWeekdayOffset: Int {
@@ -28,7 +32,7 @@ struct CalendarView: View {
     }
 
     private func charges(onDay day: Int) -> [SubscriptionItem] {
-        let now = calendar.dateComponents([.year, .month], from: Date())
+        let now = calendar.dateComponents([.year, .month], from: displayedDate)
         return subscriptions.filter {
             let c = calendar.dateComponents([.year, .month, .day], from: $0.nextChargeDate)
             return c.year == now.year && c.month == now.month && c.day == day
@@ -36,7 +40,7 @@ struct CalendarView: View {
     }
 
     private var monthSubscriptions: [SubscriptionItem] {
-        let now = calendar.dateComponents([.year, .month], from: Date())
+        let now = calendar.dateComponents([.year, .month], from: displayedDate)
         return subscriptions.filter {
             let c = calendar.dateComponents([.year, .month], from: $0.nextChargeDate)
             return c.year == now.year && c.month == now.month
@@ -44,17 +48,17 @@ struct CalendarView: View {
     }
 
     private func ledger(onDay day: Int) -> [LedgerEntry] {
-        let now = calendar.dateComponents([.year, .month], from: Date())
+        let now = calendar.dateComponents([.year, .month], from: displayedDate)
         return entries.filter {
             let c = calendar.dateComponents([.year, .month, .day], from: $0.date)
             return c.year == now.year && c.month == now.month && c.day == day
         }
     }
     private var monthIncome: Double {
-        entries.filter { calendar.isDate($0.date, equalTo: Date(), toGranularity: .month) && $0.kind == "income" }.reduce(0) { $0 + $1.amount }
+        entries.filter { calendar.isDate($0.date, equalTo: displayedDate, toGranularity: .month) && $0.kind == "income" }.reduce(0) { $0 + $1.amount }
     }
     private var monthExpense: Double {
-        entries.filter { calendar.isDate($0.date, equalTo: Date(), toGranularity: .month) && $0.kind == "expense" }.reduce(0) { $0 + $1.amount }
+        entries.filter { calendar.isDate($0.date, equalTo: displayedDate, toGranularity: .month) && $0.kind == "expense" }.reduce(0) { $0 + $1.amount }
     }
 
     private var monthTotal: Double {
@@ -65,8 +69,19 @@ struct CalendarView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(Date(), format: .dateTime.year().month(.wide))
-                        .font(.largeTitle.bold())
+                    HStack {
+                        Text(displayedDate, format: .dateTime.year().month(.wide))
+                            .font(.largeTitle.bold())
+                        Spacer()
+                        Button { monthOffset -= 1; selectedDay = 1 } label: {
+                            Image(systemName: "chevron.left").font(.headline)
+                                .padding(10).liquidGlass(Circle(), clear: true)
+                        }
+                        Button { monthOffset += 1; selectedDay = 1 } label: {
+                            Image(systemName: "chevron.right").font(.headline)
+                                .padding(10).liquidGlass(Circle(), clear: true)
+                        }
+                    }
                     Text("预计扣款 ¥\(monthTotal, specifier: "%.2f") · 收入 +¥\(monthIncome, specifier: "%.0f") · 支出 -¥\(monthExpense, specifier: "%.0f")")
                         .foregroundStyle(.secondary)
                 }
@@ -100,7 +115,7 @@ struct CalendarView: View {
     private func dayCell(_ day: Int) -> some View {
         let items = charges(onDay: day)
         let total = items.reduce(0) { $0 + $1.amount }
-        let isToday = day == calendar.component(.day, from: Date())
+        let isToday = monthOffset == 0 && day == calendar.component(.day, from: Date())
         return Button {
             withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { selectedDay = day }
         } label: {
