@@ -354,14 +354,6 @@ struct AddLedgerEntryView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("保存") {
-                        if let sub = paidSub {
-                            let cal = Calendar.current
-                            switch sub.cycle {
-                            case "yearly": sub.nextChargeDate = cal.date(byAdding: .year, value: 1, to: sub.nextChargeDate) ?? sub.nextChargeDate
-                            case "weekly": sub.nextChargeDate = cal.date(byAdding: .day, value: 7, to: sub.nextChargeDate) ?? sub.nextChargeDate
-                            default: sub.nextChargeDate = cal.date(byAdding: .month, value: 1, to: sub.nextChargeDate) ?? sub.nextChargeDate
-                            }
-                        }
                         let entry = LedgerEntry(amount: Double(amountText) ?? 0, kind: kind,
                                                 channel: channel, category: category, note: note)
                         context.insert(entry)
