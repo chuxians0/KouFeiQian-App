@@ -8,7 +8,15 @@ struct StatsView: View {
     @Query(sort: \LedgerEntry.date) private var entries: [LedgerEntry]
     @Environment(\.dismiss) private var dismiss
 
-    private var monthlyTotal: Double { subscriptions.reduce(0) { $0 + $1.amount } }
+    private var monthlyTotal: Double {
+        subscriptions.reduce(0) { sum, s in
+            switch s.cycle {
+            case "yearly": return sum + s.amount / 12
+            case "weekly": return sum + s.amount * 52 / 12
+            default: return sum + s.amount
+            }
+        }
+    }
     private var yearlyTotal: Double { monthlyTotal * 12 }
 
     private var byCategory: [(String, Double)] {
