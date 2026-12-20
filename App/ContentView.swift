@@ -37,14 +37,15 @@ struct ContentView: View {
                 GeometryReader { geo in
                     let slot = geo.size.width / 4
                     let center = dragCenter ?? (slot * (CGFloat(tab) + 0.5))
-                    let stretch = dragCenter == nil ? 1.0 : 1.35
+                    let stretch = dragCenter == nil ? 1.0 : 1.45
                     ZStack {
                         Capsule()
                             .fill(.clear)
                             .liquidGlass(Capsule(), tint: .white)
                             .glassMorphID("tabSelection", in: glassNamespace)
                             .frame(width: 56, height: 48)
-                            .scaleEffect(x: stretch, y: dragCenter == nil ? 1.0 : 0.92)
+                            .scaleEffect(x: stretch, y: dragCenter == nil ? 1.0 : 0.88)
+                            .animation(.spring(response: 0.35, dampingFraction: 0.7), value: dragCenter == nil)
                             .position(x: center, y: 32)
                         HStack(spacing: 0) {
                             ForEach(0..<4, id: \.self) { i in
@@ -74,7 +75,8 @@ struct ContentView: View {
                     )
                 }
                 .frame(height: 64)
-                .liquidGlass(Capsule())
+                .liquidGlass(Capsule(), clear: true)
+                .overlay(Capsule().stroke(LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.08), .white.opacity(0.35)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
                 .shadow(color: .black.opacity(0.15), radius: 18, y: 8)
 
                 Button {
@@ -85,6 +87,7 @@ struct ContentView: View {
                         .foregroundStyle(.white)
                         .frame(width: 64, height: 64)
                         .liquidGlass(Circle(), tint: .black)
+                        .overlay(Circle().stroke(LinearGradient(colors: [.white.opacity(0.5), .clear, .white.opacity(0.3)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
                         .shadow(color: .black.opacity(0.3), radius: 16, y: 8)
                 }
             }
