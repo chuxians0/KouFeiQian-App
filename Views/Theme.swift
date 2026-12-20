@@ -195,13 +195,13 @@ struct GlassBackdrop: View {
     var body: some View {
         ZStack {
             Color(.systemGroupedBackground)
-            RadialGradient(colors: [Color.blue.opacity(scheme == .dark ? 0.45 : 0.38), .clear],
+            RadialGradient(colors: [Color.blue.opacity(scheme == .dark ? 0.55 : 0.45), .clear],
                            center: .topLeading, startRadius: 0, endRadius: 420)
-            RadialGradient(colors: [Color.purple.opacity(scheme == .dark ? 0.42 : 0.34), .clear],
+            RadialGradient(colors: [Color.purple.opacity(scheme == .dark ? 0.52 : 0.42), .clear],
                            center: .topTrailing, startRadius: 0, endRadius: 380)
-            RadialGradient(colors: [Color.orange.opacity(scheme == .dark ? 0.36 : 0.30), .clear],
+            RadialGradient(colors: [Color.orange.opacity(scheme == .dark ? 0.44 : 0.36), .clear],
                            center: .bottomTrailing, startRadius: 0, endRadius: 460)
-            RadialGradient(colors: [Color.teal.opacity(scheme == .dark ? 0.34 : 0.28), .clear],
+            RadialGradient(colors: [Color.teal.opacity(scheme == .dark ? 0.42 : 0.34), .clear],
                            center: .bottomLeading, startRadius: 0, endRadius: 400)
         }
         .ignoresSafeArea()
